@@ -62,7 +62,7 @@
     "links": {
       "pdf": "https://arxiv.org/abs/2608.24163"
     },
-    "bibtex": "@article{li2026preferenceoptimization,\n  title         = {Preference Optimization for Non-Verbal Vocalization Synthesis},\n  author        = {Haoyang Li and Chenglin Xu and Junchuan Zhao and Yuang Cao and Liumeng Xue and Yiwen Guo and Eng Siong Chng},\n  journal       = {IEEE Signal Processing Letters},\n  year          = {2026},\n  note          = {Accepted for publication},\n  url           = {https://arxiv.org/abs/2608.24163}\n}"
+    "bibtex": "@article{li2026preferenceoptimization,\n  title         = {Preference Optimization for Non-Verbal Vocalization Synthesis},\n  author        = {Haoyang Li and Chenglin Xu and Junchuan Zhao and Yuang Cao and Liumeng Xue and Yiwen Guo and Eng Siong Chng},\n  journal       = {IEEE Signal Processing Letters},\n  year          = {2026},\n  url           = {https://arxiv.org/abs/2608.24163}\n}"
   },
   {
     "title": "AnyBand: Unified Multi-Bandwidth Speech Extension via Frequency-Aware In-Context Spectral Infilling",
@@ -77,7 +77,7 @@
       "page": "https://danny-nus.github.io/AnyBand-DemoPage/"
     },
     "id": "anyband",
-    "bibtex": "@inproceedings{zhao2027anyband,\n  title         = {{AnyBand}: Unified Multi-Bandwidth Speech Extension via Frequency-Aware In-Context Spectral Infilling},\n  author        = {Junchuan Zhao and Minh Duc Vu and Bowen Zhang and Ye Wang},\n  booktitle     = {Proceedings of the AAAI Conference on Artificial Intelligence},\n  year          = {2027},\n  note          = {Accepted for publication},\n  url           = {https://arxiv.org/abs/2608.00572}\n}"
+    "bibtex": "@inproceedings{zhao2027anyband,\n  title         = {{AnyBand}: Unified Multi-Bandwidth Speech Extension via Frequency-Aware In-Context Spectral Infilling},\n  author        = {Junchuan Zhao and Minh Duc Vu and Bowen Zhang and Ye Wang},\n  booktitle     = {Proceedings of the AAAI Conference on Artificial Intelligence},\n  year          = {2027},\n  url           = {https://arxiv.org/abs/2608.00572}\n}"
   },
   {
     "id": "joycent",
@@ -107,7 +107,7 @@
       "page": "https://mixturett.github.io/Mixture_TT/"
     },
     "id": "remix-the-timbre",
-    "bibtex": "@inproceedings{chen2027remixtimbre,\n  title         = {Remix the Timbre: Diffusion-Based Style Transfer Across Polyphonic Stems},\n  author        = {Leduo Chen and Junchuan Zhao and Shengchen Li},\n  booktitle     = {Proceedings of the AAAI Conference on Artificial Intelligence},\n  year          = {2027},\n  note          = {Accepted for publication},\n  url           = {https://arxiv.org/abs/2605.09259}\n}"
+    "bibtex": "@inproceedings{chen2027remixtimbre,\n  title         = {Remix the Timbre: Diffusion-Based Style Transfer Across Polyphonic Stems},\n  author        = {Leduo Chen and Junchuan Zhao and Shengchen Li},\n  booktitle     = {Proceedings of the AAAI Conference on Artificial Intelligence},\n  year          = {2027},\n  url           = {https://arxiv.org/abs/2605.09259}\n}"
   },
   {
     "title": "PersonaGest: Personalized Co-Speech Gesture Generation with Semantic-Guided Hierarchical Motion Representation",
