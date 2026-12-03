@@ -1,0 +1,851 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import * as P from './props.js';
+import * as A from './audio.js';
+import * as T from './textures.js';
+import { Panels, KEYMAP } from './panels.js';
+
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+
+// Camera views: where the camera sits and what it looks at, in world units.
+const VIEWS = {
+  home: { target: [0.2, 1.1, -0.4], pos: [19.3, 15.3, 21.1] },
+  papers: { target: [-3.2, 1.25, -3.6], pos: [-0.2, 5.4, 2.6] },
+  turntable: { target: [0.75, 1.55, -4.2], pos: [2.6, 4.6, 0.6] },
+  piano: { target: [1.6, 1.45, -0.4], pos: [-3.3, 4.2, -0.1] },
+  stage: { target: [-2.4, 2.2, 2.3], pos: [3.6, 4.2, 8.6] },
+  news: { target: [4.7, 3.3, -4.8], pos: [3.4, 3.8, 1.6] },
+  about: { target: [-5.2, 2.5, -1.2], pos: [0.6, 4.6, 2.0] },
+};
+
+// Hotspots: a brass dot on each object that opens something. The name shows on hover or focus.
+const LABELS = [
+  { go: 'papers', title: 'Publications', sub: 'The record crate', at: [-3.3, 1.95, -3.2] },
+  { go: 'piano', title: 'Piano', sub: 'Play it', at: [3.3, 2.75, -0.2] },
+  { go: 'stage', title: 'On stage', sub: 'The microphone', at: [-2.4, 3.95, 2.3] },
+  { go: 'news', title: 'News', sub: 'The corkboard', at: [4.7, 4.4, -4.8] },
+  { go: 'about', title: 'About', sub: 'The desk', at: [-5.4, 3.05, -1.25] },
+];
+
+export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMode }) {
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  host.append(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.32;
+
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 120);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.enablePan = false;
+  controls.enableZoom = false;
+  controls.rotateSpeed = 0.5;
+  if (coarse) {
+    // one finger scrolls the page; two fingers turn the room
+    controls.touches.ONE = null;
+    controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+  }
+
+  // ---------------------------------------------------------------- build the room
+  const M = P.makeMaterials();
+  const years = [...new Set(papers.map((p) => p.year))].sort();
+  const score = A.scorePapers(papers);
+  const room = P.buildRoom(M);
+  const piano = P.buildPiano(M, score.map((s) => ({ midi: Math.max(...s.pitches) })));
+  const listening = P.buildListening(M);
+  const crate = P.buildCrate(M, papers);
+  const mic = P.buildMic(M);
+  const desk = P.buildDesk(M);
+  const cork = P.buildCorkboard(M, readNotes());
+  const lamp = P.buildLamp(M);
+  const plants = P.buildPlants(M);
+  const pendants = P.buildPendants(M);
+  const lounge = P.buildLounge(M);
+  const bookcase = P.buildBookcase(M);
+  const wallClock = P.buildClock(M);
+  const pictureLight = P.buildPictureLight(M);
+  const loadImage = (src) => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
+  const picks = papers.filter((p) => p.selected && p.image).slice(-3).reverse();
+  const frames = P.buildFrames(M, picks, loadImage);
+  scene.add(room.group, piano.group, listening.group, crate.group, mic.group, desk.group, cork.group, lamp.group, plants, frames.group,
+    pendants.group, lounge.group, bookcase, wallClock.group, pictureLight);
+  const roomBounds = new THREE.Box3().setFromObject(room.group);
+  const roomCenter = roomBounds.getCenter(new THREE.Vector3());
+  const roomCorners = [];
+  for (const x of [roomBounds.min.x, roomBounds.max.x]) {
+    for (const y of [roomBounds.min.y, roomBounds.max.y]) {
+      for (const z of [roomBounds.min.z, roomBounds.max.z]) roomCorners.push(new THREE.Vector3(x, y, z));
+    }
+  }
+
+  // ---------------------------------------------------------------- light
+  const hemi = new THREE.HemisphereLight('#9cc3d8', '#4a3424', 0.85);
+  const key = new THREE.DirectionalLight('#ffe2bf', 1.5);
+  key.position.set(9, 16, 9); key.target.position.set(0, 0, -1);
+  key.castShadow = true;
+  key.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
+  Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 50 });
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; key.shadow.radius = 3;
+  const fill = new THREE.DirectionalLight('#8fb7ff', 0.35); fill.position.set(-8, 7, 12);
+  const windowGlow = new THREE.PointLight('#8fb0ff', 7, 9, 1.8); windowGlow.position.set(0.9, 3.4, -4.2);
+  const spot = new THREE.SpotLight('#ffe7c2', 70, 13, 0.3, 0.55, 1.3);
+  spot.position.set(-2.4, 7.2, 2.3); spot.target.position.set(-2.4, 0, 2.3);
+  spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0006;
+  scene.add(hemi, key, key.target, fill, windowGlow, spot, spot.target);
+  // visible beam and pool of light under the microphone
+  const beamMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { opacity: { value: 0.07 }, color: { value: new THREE.Color('#ffe2b0') } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float opacity; uniform vec3 color; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float edge = pow(abs(dot(vN, vV)), 1.6); float fade = smoothstep(1.0, 0.25, vUv.y) * smoothstep(0.0, 0.08, vUv.y); gl_FragColor = vec4(color, opacity * edge * fade * 1.8); }',
+  });
+  beamMat.opacity = 0.07;
+  Object.defineProperty(beamMat, 'opacity', { get: () => beamMat.uniforms.opacity.value, set: (v) => { if (beamMat.uniforms) beamMat.uniforms.opacity.value = v; } });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 1.2, 5.6, 48, 1, true), beamMat);
+  beam.position.set(-2.4, 2.85, 2.3); scene.add(beam);
+  const poolTex = (() => { const c = T.makeCanvas(256, 256), g = c.getContext('2d'); const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, 'rgba(255,226,176,.55)'); r.addColorStop(0.6, 'rgba(255,226,176,.18)'); r.addColorStop(1, 'rgba(255,226,176,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); return T.toTexture(c); })();
+  const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), poolMat); pool.rotation.x = -Math.PI / 2; pool.position.set(-2.4, 0.06, 2.3); scene.add(pool);
+
+  // dust drifting through the spotlight
+  const dustCount = 140;
+  const dustPos = new Float32Array(dustCount * 3);
+  const dustSeed = [];
+  for (let i = 0; i < dustCount; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
+    dustSeed.push({ a, r, y: Math.random() * 5.4, s: 0.05 + Math.random() * 0.12, w: Math.random() * 6 });
+  }
+  const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dustMat = new THREE.PointsMaterial({ color: '#ffe9c2', size: 0.035, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending });
+  const dust = new THREE.Points(dustGeo, dustMat); scene.add(dust);
+  function updateDust(dt, t) {
+    dustSeed.forEach((d, i) => {
+      d.y += d.s * dt; if (d.y > 5.5) d.y = 0.1;
+      const spread = 0.16 + (1 - d.y / 5.6) * 1.0;
+      dustPos[i * 3] = -2.4 + Math.cos(d.a + Math.sin(t * 0.3 + d.w) * 0.4) * d.r * spread;
+      dustPos[i * 3 + 1] = d.y;
+      dustPos[i * 3 + 2] = 2.3 + Math.sin(d.a + Math.cos(t * 0.25 + d.w) * 0.4) * d.r * spread;
+    });
+    dustGeo.attributes.position.needsUpdate = true;
+  }
+
+  // little notes that float up from whatever is playing
+  const noteTex = (() => {
+    const c = T.makeCanvas(128, 128), g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineCap = 'round';
+    g.beginPath(); g.ellipse(44, 96, 20, 15, -0.45, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(62, 92); g.lineTo(62, 22); g.quadraticCurveTo(76, 40, 98, 46); g.stroke();
+    return T.toTexture(c);
+  })();
+  const floaters = [];
+  function emitNote(origin, color) {
+    let n = floaters.find((f) => !f.alive);
+    if (!n) {
+      if (floaters.length > 40) return;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex, transparent: true, depthWrite: false }));
+      sprite.scale.setScalar(0.32);
+      scene.add(sprite);
+      n = { sprite }; floaters.push(n);
+    }
+    n.alive = true; n.age = 0; n.life = 2.2 + Math.random() * 0.8;
+    n.sprite.visible = true;
+    n.sprite.material.color.set(color);
+    n.sprite.position.copy(origin).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5));
+    n.drift = new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.85 + Math.random() * 0.4, (Math.random() - 0.5) * 0.4);
+    n.phase = Math.random() * 6;
+  }
+  function updateNotes(dt) {
+    floaters.forEach((n) => {
+      if (!n.alive) return;
+      n.age += dt;
+      const k = n.age / n.life;
+      if (k >= 1) { n.alive = false; n.sprite.visible = false; return; }
+      n.sprite.position.addScaledVector(n.drift, dt);
+      n.sprite.position.x += Math.sin(n.age * 3 + n.phase) * 0.004;
+      n.sprite.material.opacity = Math.min(1, k * 6) * (1 - k);
+      n.sprite.material.rotation = Math.sin(n.age * 2 + n.phase) * 0.25;
+    });
+  }
+  const pianoTop = new THREE.Vector3(2.4, 2.5, 0.7);
+  let noteClock = 0;
+
+  const MODES = {
+    night: { hemi: 0.72, hemiSky: '#a9c4d2', hemiGround: '#4a3424', key: 1.35, keyColor: '#ffdfb8', fill: 0.3, windowGlow: 7, windowColor: '#8fb0ff', lamp: 22, bulb: 3, spot: 70, beam: 0.09, pool: 1, dust: 0.7, glow: 1, pendant: 13, side: 7, day: 0, exposure: 1.08, env: 0.3 },
+    light: { hemi: 1.7, hemiSky: '#e6f2ff', hemiGround: '#8c6d4c', key: 2.6, keyColor: '#fff4e2', fill: 0.6, windowGlow: 14, windowColor: '#f3f6ff', lamp: 0, bulb: 0.15, spot: 0, beam: 0, pool: 0, dust: 0, glow: 0, pendant: 0, side: 0, day: 1, exposure: 1.0, env: 0.55 },
+  };
+  let mode = initialMode === 'light' ? 'light' : 'night';
+  const live = { ...MODES[mode] };
+  const colorTmp = new THREE.Color();
+  function applyLight(dt) {
+    const goal = MODES[mode];
+    for (const k of Object.keys(goal)) if (typeof goal[k] === 'number') live[k] = dt === null ? goal[k] : damp(live[k], goal[k], 5, dt);
+    hemi.intensity = live.hemi; key.intensity = live.key; fill.intensity = live.fill;
+    windowGlow.intensity = live.windowGlow; lamp.light.intensity = live.lamp; lamp.bulbMat.emissiveIntensity = live.bulb;
+    spot.intensity = live.spot; beamMat.opacity = live.beam; poolMat.opacity = live.pool; if (typeof dustMat !== 'undefined') dustMat.opacity = live.dust;
+    pendants.light.intensity = live.pendant; lounge.light.intensity = live.side;
+    M.fx.lamps.forEach((l) => { l.mat.emissiveIntensity = l.off + (l.on - l.off) * live.glow; });
+    M.fx.glows.forEach((h) => { h.mat.opacity = h.strength * live.glow; });
+    room.window.day.material.opacity = live.day;
+    renderer.toneMappingExposure = live.exposure; scene.environmentIntensity = live.env;
+    const k2 = dt === null ? 1 : 1 - Math.exp(-5 * dt);
+    hemi.color.lerp(colorTmp.set(goal.hemiSky), k2); hemi.groundColor.lerp(colorTmp.set(goal.hemiGround), k2);
+    key.color.lerp(colorTmp.set(goal.keyColor), k2); windowGlow.color.lerp(colorTmp.set(goal.windowColor), k2);
+  }
+  applyLight(null);
+  function setMode(next, fromPage = false) {
+    mode = next === 'light' ? 'light' : 'night';
+    if (!fromPage) onMode(mode);
+    renderer.shadowMap.needsUpdate = true;
+    wake(2);
+  }
+
+  // ---------------------------------------------------------------- picking
+  const pickables = [];
+  const glowMats = new Map();
+  function tag(group, kind, extra = {}) {
+    const mats = [];
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      o.userData.kind = o.userData.kind || kind;
+      Object.assign(o.userData, extra, o.userData);
+      pickables.push(o);
+      // each interactive object gets its own material copies, so it can glow on its own
+      const swap = (m) => {
+        if (!m || !('emissive' in m) || m.emissiveIntensity > 1 || m.userData.keep) return m;
+        const c = m.clone(); mats.push(c); return c;
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
+    });
+    glowMats.set(kind, mats);
+  }
+  tag(crate.group, 'papers');
+  tag(listening.tt, 'turntable');
+  tag(piano.group, 'piano');
+  tag(mic.group, 'stage');
+  tag(cork.group, 'news');
+  tag(desk.group, 'about');
+  tag(frames.group, 'frame');
+  lamp.hit.forEach((m) => { m.userData.kind = 'lamp'; pickables.push(m); });
+  // the record sleeves swapped materials above, so point the records at the new ones
+  crate.records.forEach((r) => { r.front = r.sleeve.material[4]; });
+  piano.keys.forEach((k) => { k.mat = k.mesh.material; });
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let hover = null;
+  let hoverRecord = -1;
+  function pick(e) {
+    const r = renderer.domElement.getBoundingClientRect();
+    pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(pickables, false)[0];
+    return hit ? hit.object : null;
+  }
+  const glowColor = new THREE.Color('#ffcf8a');
+  function setGlow(kind, amount) {
+    (glowMats.get(kind) || []).forEach((m) => { m.emissive.copy(glowColor); m.emissiveIntensity = amount; });
+  }
+
+  // ---------------------------------------------------------------- records
+  const order = crate.records.map((r) => r.paper);
+  const state = { filter: 'all', current: -1, pulled: false, playingId: null };
+  const matches = (p) => state.filter === 'all' || p.cats.includes(state.filter);
+  function layoutRecords() {
+    crate.records.forEach((rec, i) => {
+      const visible = matches(rec.paper);
+      if (!visible) { rec.targetTilt = -0.1; rec.targetY = -0.95; return; }
+      if (state.current < 0) { rec.targetTilt = -0.12; rec.targetY = 0; }
+      else if (i < state.current) { rec.targetTilt = 0.78; rec.targetY = 0; }
+      else if (i === state.current) { rec.targetTilt = -0.06; rec.targetY = state.pulled ? 0.95 : 0.3; }
+      else { rec.targetTilt = -0.16 - Math.min(0.1, (i - state.current) * 0.01); rec.targetY = 0; }
+    });
+    wake(1.5);
+  }
+  function visibleIndices() { return order.map((p, i) => (matches(p) ? i : -1)).filter((i) => i >= 0); }
+  function step(dir) {
+    const vis = visibleIndices();
+    if (!vis.length) return;
+    let pos = vis.indexOf(state.current);
+    pos = pos < 0 ? (dir > 0 ? 0 : vis.length - 1) : (pos + dir + vis.length) % vis.length;
+    pickRecord(vis[pos]);
+  }
+  function pickRecord(i) {
+    if (view === 'papers' && tween?.limits !== 'papers' && camera.position.distanceTo(viewPos('papers').pos) > 0.5) moveCamera('papers');
+    state.current = i; state.pulled = true;
+    layoutRecords();
+    panels.renderPapers();
+    // keep the picked record in sight inside the list, without scrolling the whole panel
+    const list = panels.body.querySelector('.record-list');
+    const btn = list?.querySelector(`[data-index="${i}"]`);
+    if (btn && list.scrollHeight > list.clientHeight + 2) {
+      const top = btn.offsetTop - list.offsetTop, bottom = top + btn.offsetHeight;
+      if (top < list.scrollTop) list.scrollTop = top - 8;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight + 8;
+    }
+    A.note(score.find((s) => s.paper.id === order[i].id).pitches[0], 0, { velocity: 0.35, length: 1 });
+  }
+  function setFilter(f) {
+    state.filter = f;
+    if (state.current >= 0 && !matches(order[state.current])) state.current = -1;
+    layoutRecords();
+    panels.renderPapers();
+  }
+
+  // ---------------------------------------------------------------- turntable
+  const labelCache = new Map();
+  const fly = new THREE.Mesh(listening.vinyl.geometry, listening.vinyl.material);
+  fly.visible = false; fly.castShadow = true; scene.add(fly);
+  const deck = { spin: 0, speed: 0, arm: 0.05, armTarget: 0.05, flight: null, playBus: null, timer: null };
+  function playRecord() {
+    if (state.current < 0) return;
+    const paper = order[state.current];
+    if (state.playingId === paper.id) { stopRecord(); return; }
+    stopRecord(true);
+    stopTune();
+    state.playingId = paper.id;
+    panels.renderPapers();
+    const start = crate.records[state.current].sleeve.getWorldPosition(new THREE.Vector3());
+    deck.flight = { t: 0, start: performance.now(), from: start, to: listening.platterWorld(), paper };
+    fly.visible = true;
+    if (view === 'papers') setTimeout(() => moveCamera('turntable'), reduceMotion ? 0 : 350);
+    caption(paper, 'On the turntable');
+    wake(12);
+  }
+  function landRecord(paper) {
+    if (!labelCache.has(paper.id)) labelCache.set(paper.id, T.labelTexture(paper));
+    listening.label.material.map = labelCache.get(paper.id); listening.label.material.needsUpdate = true;
+    listening.vinyl.visible = true; listening.label.visible = true;
+    fly.visible = false;
+    deck.armTarget = -0.5;
+    listening.led.material.color.set('#7dffb0');
+    clearTimeout(deck.timer);
+    deck.timer = setTimeout(() => {
+      deck.playBus = A.bus();
+      const t0 = A.now() + 0.05;
+      A.recordPhrase(paper, years).forEach((ev) => A.note(ev.midi, t0 + ev.t, { velocity: ev.velocity, length: ev.length, out: deck.playBus }));
+      deck.timer = setTimeout(() => stopRecord(), 7600);
+    }, reduceMotion ? 0 : 700);
+  }
+  function stopRecord(silent = false) {
+    clearTimeout(deck.timer);
+    if (deck.playBus) { deck.playBus.stop(); deck.playBus = null; }
+    deck.armTarget = 0.05;
+    listening.led.material.color.set('#ff6b4a');
+    const was = state.playingId;
+    state.playingId = null;
+    if (!silent && was) { panels.renderPapers(); caption(null); }
+    wake(3);
+  }
+
+  // ---------------------------------------------------------------- piano
+  const keyState = new Map();
+  function press(midi, hold = 0.22, color = null) {
+    const k = piano.keys.get(midi);
+    if (!k) return;
+    keyState.set(midi, performance.now() + hold * 1000);
+    if (color) { k.mat.emissive.set(color); k.mat.emissiveIntensity = k.black ? 1.1 : 0.85; }
+    wake(hold + 0.6);
+  }
+  function playKey(midi) {
+    if (midi < P.KEY_LOW || midi > P.KEY_HIGH) return;
+    A.note(midi, 0, { velocity: 0.75 });
+    press(midi, 0.25, '#ffcf8a');
+    emitNote(pianoTop, '#ffcf8a');
+  }
+  let octave = 0;
+  const tune = { playing: false, timers: [], bus: null };
+  function stopTune() {
+    tune.timers.forEach(clearTimeout); tune.timers = [];
+    if (tune.bus) { tune.bus.stop(); tune.bus = null; }
+    if (tune.playing) { tune.playing = false; panels.syncTune(false); hud.tune.forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.querySelector('span').textContent = 'Play my papers'; }); caption(null); }
+  }
+  function playTune() {
+    if (tune.playing) { stopTune(); return; }
+    if (!A.audio()) return;
+    stopRecord(true);
+    if (view === 'home') go('piano');
+    tune.playing = true; panels.syncTune(true);
+    hud.tune.forEach((b) => { b.setAttribute('aria-pressed', 'true'); b.querySelector('span').textContent = 'Stop'; });
+    tune.bus = A.bus();
+    const beat = 0.36, t0 = A.now() + 0.12;
+    score.forEach((s) => {
+      const when = t0 + s.beat * beat;
+      s.pitches.forEach((m) => A.note(m, when, { velocity: 0.72, length: 1.5, out: tune.bus }));
+      if (s.bass !== null) A.note(s.bass, when, { velocity: 0.5, length: 2.4, out: tune.bus });
+      tune.timers.push(setTimeout(() => {
+        const color = T.CAT[s.paper.cats[0]].color;
+        s.pitches.forEach((m) => press(m, beat * 0.8, color));
+        emitNote(pianoTop, color);
+        if (s.bass !== null) press(s.bass, beat * 2, color);
+        caption(s.paper, `${s.beat + 1} of ${score.length}`);
+        const i = order.findIndex((p) => p.id === s.paper.id);
+        if (i >= 0) { crate.records[i].bob = 1; }
+        wake(1);
+      }, (when - A.now()) * 1000));
+    });
+    const end = t0 + score.length * beat + 0.1;
+    A.RESOLVE.forEach((m) => A.note(m, end, { velocity: 0.6, length: 3.2, out: tune.bus }));
+    tune.timers.push(setTimeout(() => {
+      A.RESOLVE.forEach((m) => press(m, 1.2, '#ffcf8a'));
+      caption(null, `That was all ${score.length} papers.`);
+    }, (end - A.now()) * 1000));
+    tune.timers.push(setTimeout(() => { tune.bus = null; stopTune(); }, (end - A.now() + 3.2) * 1000));
+  }
+
+  // ---------------------------------------------------------------- monitor
+  const screen = desk.screenCanvas.getContext('2d');
+  const SW = desk.screenCanvas.width, SH = desk.screenCanvas.height, plot = { x: 18, y: 44, w: SW - 36, h: SH - 62 };
+  const ramp = ['#0b1517', '#12343a', '#1f5f63', '#3f9a8c', '#8fd0a5', '#f1dc8a', '#fff4cf'];
+  const rampRGB = ramp.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+  const colorAt = (v) => { const x = Math.max(0, Math.min(0.999, v)) * (rampRGB.length - 1); const i = Math.floor(x), f = x - i; const a = rampRGB[i], b = rampRGB[i + 1]; return `rgb(${a.map((c, j) => Math.round(c + (b[j] - c) * f)).join(',')})`; };
+  function drawScreenChrome() {
+    screen.fillStyle = '#0a1214'; screen.fillRect(0, 0, SW, SH);
+    screen.fillStyle = '#16262a'; screen.fillRect(0, 0, SW, 30);
+    ['#ff6b5a', '#f5c14d', '#59c879'].forEach((c, i) => { screen.fillStyle = c; screen.beginPath(); screen.arc(18 + i * 18, 15, 5, 0, 7); screen.fill(); });
+    screen.fillStyle = '#9fb7b2'; screen.font = `500 14px ${T.SANS}`; screen.fillText('Live spectrogram', 84, 20);
+    screen.fillStyle = colorAt(0); screen.fillRect(plot.x, plot.y, plot.w, plot.h);
+  }
+  drawScreenChrome();
+  const freqData = new Uint8Array(512);
+  const timeData = new Uint8Array(1024);
+  let synthT = 0, lastScreen = 0, level = 0;
+  const colW = 3;
+  function updateScreen(t, dt) {
+    if (t - lastScreen < 1 / 30) return;
+    lastScreen = t;
+    drawColumn(Math.max(dt, 1 / 30));
+    desk.screenTex.needsUpdate = true;
+  }
+  function drawColumn(dt) {
+    screen.drawImage(desk.screenCanvas, plot.x + colW, plot.y, plot.w - colW, plot.h, plot.x, plot.y, plot.w - colW, plot.h);
+    const an = A.getAnalyser();
+    let live = false;
+    if (an) {
+      an.getByteFrequencyData(freqData);
+      an.getByteTimeDomainData(timeData);
+      let sum = 0; for (let i = 0; i < timeData.length; i++) { const v = (timeData[i] - 128) / 128; sum += v * v; }
+      level = Math.sqrt(sum / timeData.length);
+      live = level > 0.004;
+    }
+    synthT += dt * 2;
+    const syll = Math.max(0, Math.sin(synthT * 2.1) * Math.sin(synthT * 0.73 + 1));
+    for (let y = 0; y < plot.h; y += 2) {
+      const f = 1 - y / plot.h;
+      let v;
+      if (live) {
+        const bin = Math.floor(Math.pow(f, 2.2) * 200);
+        v = freqData[bin] / 255;
+      } else {
+        const fz = f * 8000;
+        const formants = [520 + Math.sin(synthT) * 180, 1500 + Math.sin(synthT * 0.7) * 400, 2600];
+        v = formants.reduce((acc, F, j) => acc + Math.exp(-((fz - F) ** 2) / (2 * (120 + j * 60) ** 2)) * (0.8 - j * 0.18), 0);
+        v *= 0.35 + 0.65 * (0.5 + 0.5 * Math.cos((fz / (140 + syll * 60)) * Math.PI * 2));
+        v = v * (0.15 + syll * 1.05) + 0.07 * Math.random();
+      }
+      screen.fillStyle = colorAt(v);
+      screen.fillRect(plot.x + plot.w - colW, plot.y + y, colW, 2);
+    }
+  }
+  for (let i = 0; i < plot.w / colW; i++) drawColumn(1 / 30);
+  desk.screenTex.needsUpdate = true;
+
+  // ---------------------------------------------------------------- captions, labels, panels
+  function caption(paper, note = '') {
+    const el = hud.caption;
+    if (!paper && !note) { el.classList.remove('is-on'); return; }
+    el.innerHTML = paper
+      ? `<span class="cap-dot" style="--c:${T.CAT[paper.cats[0]].color}"></span><b>${escapeHtml(paper.short || paper.title)}</b><span>${escapeHtml(paper.venue)} ${paper.year}</span>${note ? `<em>${escapeHtml(note)}</em>` : ''}`
+      : `<b>${escapeHtml(note)}</b>`;
+    el.classList.add('is-on');
+  }
+
+  const labelEls = LABELS.map((l) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'studio-label'; b.dataset.go = l.go;
+    b.innerHTML = `<i class="label-dot" aria-hidden="true"></i><span class="label-tip"><b>${l.title}</b><span>${l.sub}</span></span>`;
+    b.addEventListener('click', () => go(l.go));
+    b.addEventListener('pointerenter', () => { hover = l.go; });
+    b.addEventListener('pointerleave', () => { hover = null; });
+    hud.labels.append(b);
+    return { el: b, at: new THREE.Vector3(...l.at), go: l.go };
+  });
+
+  const panels = new Panels(hud.panel, {
+    records: () => ({ papers: order, order, state }),
+    matches,
+    onFilter: setFilter,
+    onStep: step,
+    onPick: pickRecord,
+    onPlay: playRecord,
+    onTune: playTune,
+    tunePlaying: () => tune.playing,
+    onClose: () => go('home'),
+    hasPaper: (id) => order.some((p) => p.id === id),
+    onOpenPaper: (id) => openPaper(id),
+    onCopy: (b) => hud.copy(b),
+  });
+
+  function openPaper(id) {
+    const i = order.findIndex((p) => p.id === id);
+    if (i < 0) return;
+    if (!matches(order[i])) state.filter = 'all';
+    go('papers', { keepPanel: false });
+    pickRecord(i);
+  }
+
+  // ---------------------------------------------------------------- camera moves
+  let view = 'home';
+  let tween = null;
+  const offset = { x: 0, y: 0, tx: 0, ty: 0 };
+  const homeFrame = { distance: 1.05, offsetY: 0 };
+  function frameMobileRoom() {
+    if (size.w >= 900) {
+      const aspect = Math.max(0.45, size.w / size.h);
+      homeFrame.distance = Math.pow(Math.max(1, 1.2 / aspect), 0.8) * 1.05;
+      homeFrame.offsetY = 0; camera.far = 120;
+      return;
+    }
+    // Fit the room between the real header and navigation, including wrapped text.
+    // Using the horizontal and vertical frusta avoids a crop on tall phones.
+    const hostRect = host.getBoundingClientRect();
+    const identity = hud.root.querySelector('.studio-id')?.getBoundingClientRect();
+    const dock = hud.root.querySelector('.studio-dock')?.getBoundingClientRect();
+    const top = Math.max(24, (identity?.bottom ?? hostRect.top + 120) - hostRect.top + 18);
+    const bottom = Math.min(size.h - 24, (dock?.top ?? hostRect.bottom - 180) - hostRect.top - 18);
+    const frameHeight = Math.max(120, bottom - top);
+    const frameWidth = Math.max(120, size.w - 32);
+    const direction = new THREE.Vector3(...VIEWS.home.pos).sub(new THREE.Vector3(...VIEWS.home.target));
+    const originalDistance = direction.length();
+    direction.normalize();
+    const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
+    const up = new THREE.Vector3().crossVectors(direction, right);
+    const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const horizontal = tangent * frameWidth / size.h;
+    const vertical = tangent * frameHeight / size.h;
+    let distance = originalDistance;
+    for (const corner of roomCorners) {
+      const point = corner.clone().sub(roomCenter);
+      distance = Math.max(distance, point.dot(direction) + Math.max(Math.abs(point.dot(right)) / horizontal, Math.abs(point.dot(up)) / vertical));
+    }
+    homeFrame.distance = distance * 1.04 / originalDistance;
+    homeFrame.offsetY = size.h / 2 - (top + bottom) / 2;
+    // The intro starts farther back than the overview; retain the whole room there too.
+    camera.far = Math.max(120, distance * 1.5 + roomBounds.getSize(new THREE.Vector3()).length());
+  }
+  function setLimits(name) {
+    const v = VIEWS[name];
+    const d = new THREE.Vector3(...v.pos).sub(new THREE.Vector3(...v.target));
+    const sph = new THREE.Spherical().setFromVector3(d);
+    const span = name === 'home' ? 0.55 : 0.4;
+    controls.minAzimuthAngle = sph.theta - span;
+    controls.maxAzimuthAngle = sph.theta + span;
+    controls.minPolarAngle = Math.max(0.35, sph.phi - 0.35);
+    controls.maxPolarAngle = Math.min(1.42, sph.phi + 0.25);
+  }
+  function fitDistance(v) {
+    if (v === 'home') return homeFrame.distance;
+    // Close-ups retain their original framing and space for the side panel.
+    const aspect = Math.max(0.45, size.w / size.h);
+    return Math.pow(Math.max(1, 1.05 / aspect), 0.85);
+  }
+  function viewPos(name) {
+    const v = VIEWS[name];
+    const originalTarget = new THREE.Vector3(...v.target);
+    const target = name === 'home' && size.w < 900 ? roomCenter.clone() : originalTarget;
+    const pos = new THREE.Vector3(...v.pos).sub(originalTarget).multiplyScalar(fitDistance(name)).add(target);
+    return { pos, target };
+  }
+  function go(name, opts = {}) {
+    if (name === 'lamp') { setMode(mode === 'night' ? 'light' : 'night'); return; }
+    if (name === 'turntable') {
+      if (state.current >= 0) { playRecord(); return; }
+      name = 'papers';
+    }
+    if (name === 'frame') name = 'papers';
+    if (name === 'home') frameMobileRoom();
+    const dest = viewPos(name);
+    view = name;
+    const dur = reduceMotion ? 0 : (name === 'home' ? 1.1 : 1.25);
+    tween = { t: 0, start: performance.now(), dur, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), limits: name, ...dest };
+    controls.enabled = false;
+    controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity;
+    controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
+    if (name === 'home') {
+      panels.close();
+      state.pulled = false;
+      layoutRecords();
+    } else if (name in { papers: 1, piano: 1, stage: 1, news: 1, about: 1 }) {
+      panels.open(name);
+      if (name === 'papers' && state.current < 0) step(1);
+      else if (name === 'papers') { state.pulled = true; layoutRecords(); panels.renderPapers(); }
+      else { state.pulled = false; layoutRecords(); }
+    }
+    hud.root.dataset.view = name;
+    updateOffsetTarget();
+    wake(dur + 0.5);
+  }
+  function moveCamera(name) {
+    const dest = viewPos(name);
+    const dur = reduceMotion ? 0 : 1.1;
+    tween = { t: 0, start: performance.now(), dur, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), limits: name, ...dest };
+    controls.enabled = false;
+    controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity;
+    controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
+  }
+  function updateOffsetTarget() {
+    const open = view !== 'home';
+    const wide = size.w >= 900;
+    offset.tx = open && wide ? Math.min(460, size.w * 0.36) / 2 : 0;
+    offset.ty = open && !wide ? size.h * 0.22 : (!open && !wide ? homeFrame.offsetY : 0);
+  }
+
+  // ---------------------------------------------------------------- input
+  let down = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; A.audio(); });
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    const o = pick(e);
+    const kind = o ? o.userData.kind : null;
+    hover = kind;
+    hoverRecord = kind === 'papers' && o.userData.paperId ? order.findIndex((p) => p.id === o.userData.paperId) : -1;
+    renderer.domElement.style.cursor = kind ? 'pointer' : 'grab';
+    wake(0.4);
+  });
+  renderer.domElement.addEventListener('pointerleave', () => { hover = null; hoverRecord = -1; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    down = null;
+    if (moved > 6) return;
+    const o = pick(e);
+    if (!o) { if (view !== 'home' && size.w >= 900) go('home'); return; }
+    const kind = o.userData.kind;
+    if (kind === 'piano' && o.userData.midi) { playKey(o.userData.midi); if (view !== 'piano') go('piano'); return; }
+    if (kind === 'papers' && o.userData.paperId) {
+      const i = order.findIndex((p) => p.id === o.userData.paperId);
+      if (view !== 'papers') go('papers');
+      if (i === state.current && view === 'papers') playRecord(); else pickRecord(i);
+      return;
+    }
+    if (kind === 'frame' && o.userData.paperId) { openPaper(o.userData.paperId); return; }
+    go(kind);
+  });
+
+  const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
+  const held = new Set();
+  window.addEventListener('keydown', (e) => {
+    if (!inView || typing() || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape' && view !== 'home') { go('home'); return; }
+    if (view === 'papers' && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) { e.preventDefault(); step(1); return; }
+    if (view === 'papers' && (e.key === 'ArrowLeft' || e.key === 'ArrowUp')) { e.preventDefault(); step(-1); return; }
+    if (view === 'papers' && e.key === 'Enter' && document.activeElement === document.body) { playRecord(); return; }
+    const k = e.key.toLowerCase();
+    if (k === 'z') { octave = Math.max(-1, octave - 1); return; }
+    if (k === 'x') { octave = Math.min(1, octave + 1); return; }
+    const m = KEYMAP.find(([letter]) => letter === k);
+    if (!m || e.repeat || held.has(k)) return;
+    held.add(k);
+    playKey(60 + m[1] + octave * 12);
+    panels.flashKey(k);
+  });
+  window.addEventListener('keyup', (e) => held.delete(e.key.toLowerCase()));
+
+  hud.go.forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); go(b.dataset.go); }));
+  hud.tune.forEach((b) => b.addEventListener('click', () => playTune()));
+
+  // ---------------------------------------------------------------- frame loop
+  const size = { w: 1, h: 1 };
+  function resize() {
+    const r = host.getBoundingClientRect();
+    size.w = Math.max(1, r.width); size.h = Math.max(1, r.height);
+    renderer.setSize(size.w, size.h, false);
+    camera.aspect = size.w / size.h;
+    frameMobileRoom();
+    updateOffsetTarget();
+    if (tween) {
+      // Rotation or a resize mid-flight must not land at the previous viewport's distance.
+      const now = performance.now();
+      const remaining = Math.max(0, tween.dur - (now - tween.start) / 1000);
+      Object.assign(tween, viewPos(tween.limits || view), {
+        start: now, dur: remaining, fromPos: camera.position.clone(), fromTarget: controls.target.clone(),
+      });
+    } else { const d = viewPos(view); camera.position.copy(d.pos); controls.target.copy(d.target); }
+    camera.updateProjectionMatrix();
+    wake(0.5);
+  }
+  new ResizeObserver(resize).observe(host);
+  const chromeObserver = new ResizeObserver(() => { if (size.w < 900 && view === 'home') resize(); });
+  for (const element of hud.root.querySelectorAll('.studio-id, .studio-dock')) chromeObserver.observe(element);
+
+  let inView = true;
+  new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; if (inView) wake(1); }, { threshold: 0.02 }).observe(host);
+
+  let running = false;
+  const clock = new THREE.Clock();
+  function wake() {
+    if (!running && inView && !document.hidden) { running = true; clock.getDelta(); requestAnimationFrame(frame); }
+  }
+  controls.addEventListener('change', () => wake(0.6));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(1); });
+
+  let clockStamp = -1;
+  function updateClock() {
+    const d = new Date(), stamp = d.getHours() * 60 + d.getMinutes();
+    if (stamp === clockStamp) return;
+    clockStamp = stamp;
+    wallClock.minute.rotation.z = -(d.getMinutes() / 60) * Math.PI * 2;
+    wallClock.hour.rotation.z = -(((d.getHours() % 12) + d.getMinutes() / 60) / 12) * Math.PI * 2;
+  }
+  updateClock();
+
+  const v3 = new THREE.Vector3();
+  const startPos = viewPos('home');
+  camera.position.copy(startPos.pos); controls.target.copy(startPos.target);
+  setLimits('home');
+  let intro = reduceMotion ? null : { start: performance.now(), dur: 2400 };
+  let glowLevel = {};
+
+  function frame() {
+    const dt = Math.min(0.05, clock.getDelta());
+    const t = performance.now() / 1000;
+
+    // camera
+    if (intro) {
+      intro.t = (performance.now() - intro.start) / intro.dur;
+      const k = ease(Math.min(1, intro.t));
+      const d = viewPos('home');
+      const from = d.pos.clone().sub(d.target).multiplyScalar(1.35).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.35).add(d.target);
+      from.y += 3;
+      camera.position.lerpVectors(from, d.pos, k);
+      controls.target.copy(d.target);
+      if (intro.t >= 1) intro = null;
+    } else if (tween) {
+      tween.t = tween.dur ? (performance.now() - tween.start) / (tween.dur * 1000) : 1;
+      const k = ease(Math.min(1, tween.t));
+      camera.position.lerpVectors(tween.fromPos, tween.pos, k);
+      controls.target.lerpVectors(tween.fromTarget, tween.target, k);
+      if (tween.t >= 1) { const lim = tween.limits || view; tween = null; controls.enabled = true; setLimits(lim); }
+    }
+    controls.update();
+    offset.x = damp(offset.x, offset.tx, 6, dt); offset.y = damp(offset.y, offset.ty, 6, dt);
+    if (Math.abs(offset.x) > 0.5 || Math.abs(offset.y) > 0.5) camera.setViewOffset(size.w, size.h, offset.x, offset.y, size.w, size.h);
+    else camera.clearViewOffset();
+
+    applyLight(dt);
+
+    // hover glow
+    for (const kind of ['papers', 'turntable', 'piano', 'stage', 'news', 'about', 'frame']) {
+      const goal = hover === kind && view === 'home' ? 0.16 : 0;
+      glowLevel[kind] = damp(glowLevel[kind] || 0, goal, 10, dt);
+      if (glowLevel[kind] > 0.002 || goal) setGlow(kind, glowLevel[kind]);
+    }
+
+    // records
+    let shadowsDirty = false;
+    crate.records.forEach((rec, i) => {
+      const lift = rec.targetY + (view === 'papers' && i === hoverRecord && i !== state.current ? 0.12 : 0) + (rec.bob || 0) * 0.35;
+      if (rec.bob) rec.bob = Math.max(0, rec.bob - dt * 2.2);
+      const nt = damp(rec.pivot.rotation.x, rec.targetTilt, 9, dt);
+      const ny = damp(rec.lift.position.y, lift, 9, dt);
+      if (Math.abs(nt - rec.pivot.rotation.x) > 1e-4 || Math.abs(ny - rec.lift.position.y) > 1e-4) shadowsDirty = true;
+      rec.pivot.rotation.x = nt; rec.lift.position.y = ny;
+    });
+
+    // vinyl flight and the turntable
+    if (deck.flight) {
+      const f = deck.flight;
+      f.t = reduceMotion ? 1 : (performance.now() - f.start) / 1000;
+      const k = ease(Math.min(1, f.t));
+      fly.position.lerpVectors(f.from, f.to, k);
+      fly.position.y += Math.sin(k * Math.PI) * 1.6;
+      fly.rotation.set((1 - k) * Math.PI / 2, k * 3, 0);
+      if (f.t >= 1) { deck.flight = null; landRecord(f.paper); }
+      shadowsDirty = true;
+    }
+    deck.speed = damp(deck.speed, state.playingId ? 3.5 : 0, 2.5, dt);
+    listening.spin.rotation.y -= deck.speed * dt;
+    deck.arm = damp(deck.arm, deck.armTarget, 3, dt);
+    listening.armSwing.rotation.y = deck.arm;
+    if (state.playingId && deck.playBus) {
+      noteClock -= dt;
+      if (noteClock <= 0) {
+        noteClock = 0.35 + Math.random() * 0.3;
+        const w = listening.speakers[Math.random() < 0.5 ? 0 : 1].getWorldPosition(new THREE.Vector3());
+        emitNote(w.add(new THREE.Vector3(0, 0.9, 0.3)), T.CAT[order.find((p) => p.id === state.playingId).cats[0]].color);
+      }
+    }
+    updateNotes(dt);
+    updateDust(dt, t);
+    const pulse = 1 + Math.min(0.12, level * 1.4);
+    listening.speakers.forEach((w) => { w.scale.setScalar(pulse); });
+
+    // piano keys
+    const nowMs = performance.now();
+    piano.keys.forEach((k, midi) => {
+      const downUntil = keyState.get(midi) || 0;
+      const goal = nowMs < downUntil ? 0.075 : 0;
+      k.pivot.rotation.z = damp(k.pivot.rotation.z, goal, 30, dt);
+      if (k.mat.emissiveIntensity > 0 && nowMs > downUntil) k.mat.emissiveIntensity = damp(k.mat.emissiveIntensity, 0, 6, dt);
+      if (k.mat.emissiveIntensity < 0.01) k.mat.emissiveIntensity = 0;
+    });
+
+    updateScreen(t, dt);
+    updateClock();
+
+    // labels
+    const showLabels = view === 'home' && !intro && size.w >= 700;
+    labelEls.forEach((l) => {
+      v3.copy(l.at).project(camera);
+      const x = (v3.x * 0.5 + 0.5) * size.w, y = (-v3.y * 0.5 + 0.5) * size.h;
+      const visible = showLabels && v3.z < 1 && x > 40 && x < size.w - 40 && y > 70 && y < size.h - 60;
+      l.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      l.el.classList.toggle('is-shown', visible);
+      l.el.classList.toggle('is-hover', hover === l.go);
+      l.el.tabIndex = visible ? 0 : -1;
+    });
+
+    if (shadowsDirty || tween) renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+
+    // The monitor and the turntable keep the room alive, so render every frame while it is on screen.
+    if (inView && !document.hidden) requestAnimationFrame(frame);
+    else running = false;
+  }
+
+  resize();
+  renderer.shadowMap.needsUpdate = true;
+  wake(3);
+
+  return {
+    setMode: (m) => setMode(m, true),
+    go,
+    renderer,
+  };
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Short notes for the corkboard, read from the News list on the page.
+function readNotes() {
+  const items = [...document.querySelectorAll('#news .news li')].slice(0, 6);
+  return items.map((li) => {
+    const date = li.querySelector('time')?.textContent.trim() || '';
+    const text = (li.dataset.note || li.querySelector('p')?.textContent || '').trim();
+    return { date, text };
+  });
+}
