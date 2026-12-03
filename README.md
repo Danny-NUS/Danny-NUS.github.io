@@ -1,7 +1,7 @@
 # Junchuan Zhao — Personal Homepage
 
 Static academic homepage published with GitHub Pages. It opens on a small 3D music studio:
-the room, a short research introduction, direct Publications and CV links, and "Read the full page". That last link leads to the regular homepage
+the room, the name, direct Publications and CV links, and "Read the full page". That last link leads to the regular homepage
 below (`#page`), which carries the same content as a plain, readable page under its own masthead.
 
 ## The studio
@@ -16,14 +16,16 @@ so the scene needs no 3D model files.
 | Microphone | On stage | Performances and covers |
 | Corkboard | News | The latest news, pinned as notes |
 | Desk and monitor | About | Bio, education, teaching, service, honours, contact. The monitor shows a live spectrogram of whatever is playing |
+| Chalkboard easel | Teaching | NUS courses and teaching appointments |
+| Review table | Service | Peer review, including ACL ARR, and academic community activities |
 | Arc lamp | | Switches day and night (the same as the sun/moon button) |
 | Wall frames | Publications | Opens that paper |
 
-Each of the five places carries a brass dot; its name appears on hover or keyboard focus, and
+Each of the seven places carries a brass dot; its name appears on hover or keyboard focus, and
 stays visible on touch screens. Esc steps back to the overview. Arrow keys flip records while
-the crate is open. Sound only starts after a click or key press. Phones get a row of place
+the crate is open. Sound only starts after a click or key press. Phones get place
 buttons arranged in two rows, and one finger scrolls the page (two fingers turn the room). The
-mobile overview fits the room between the research introduction and those controls. Without WebGL or without
+mobile overview fits the room between the name and those controls. The desktop overview fits a larger room silhouette into the available screen. Without WebGL or without
 JavaScript the room collapses and the regular page is the homepage.
 
 The rest of the room is furniture: herringbone parquet, panelled walls, velvet drapes, a worn

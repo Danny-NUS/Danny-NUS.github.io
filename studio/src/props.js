@@ -645,9 +645,9 @@ export function buildCorkboard(M, notes) {
 export function buildLamp(M) {
   const g = new THREE.Group();
   const marble = M.marble.clone(); marble.userData.keep = true;
-  const base = rbox(0.44, 0.9, 0.56, 0.03, marble); at(base, -5.3, 0.45, 1.55); g.add(base);
+  const base = rbox(0.44, 0.9, 0.56, 0.03, marble); at(base, -5.65, 0.45, 1.0); g.add(base);
   const curve = new THREE.CubicBezierCurve3(
-    new THREE.Vector3(-5.3, 0.88, 1.55), new THREE.Vector3(-5.36, 4.9, 1.62),
+    new THREE.Vector3(-5.65, 0.88, 1.0), new THREE.Vector3(-5.7, 4.9, 1.08),
     new THREE.Vector3(-4.6, 6.1, 0.6), new THREE.Vector3(-3.95, 4.95, -0.35),
   );
   const arc = shade(new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.035, 10), M.brass), true, false); g.add(arc);
@@ -793,6 +793,135 @@ export function buildBookcase(M) {
   const pot = cyl(0.14, 0.11, 0.2, M.ceramic, 24); at(pot, cx + 0.72, y1 + 0.1, cz + 0.02); g.add(pot);
   const sprig = leafCluster(M, 9, 12, 0.34, 0.02, 0.36); at(sprig, cx + 0.72, y1 + 0.18, cz + 0.02); g.add(sprig);
   return g;
+}
+
+// ------------------------------------------------------------------ teaching and academic service
+
+// Two working objects in the open aisles: a teaching easel and a small review table.
+// Their whole groups can be tagged by main.js, so the furniture itself is clickable.
+export function buildAcademicCorners(M) {
+  const teaching = new THREE.Group();
+  teaching.position.set(-5.05, 0, 1.65);
+  teaching.rotation.y = Math.PI / 2;
+
+  const chalkCanvas = T.makeCanvas(768, 576), chalk = chalkCanvas.getContext('2d');
+  chalk.fillStyle = '#203d35'; chalk.fillRect(0, 0, 768, 576);
+  const random = T.rng(3244);
+  for (let i = 0; i < 4500; i++) {
+    chalk.fillStyle = `rgba(235,237,210,${random() * 0.055})`;
+    chalk.fillRect(random() * 768, random() * 576, 1 + random() * 4, 1);
+  }
+  chalk.fillStyle = '#eee7ce'; chalk.font = '500 67px "Source Serif 4", Georgia, serif';
+  chalk.fillText('Teaching', 52, 90);
+  chalk.strokeStyle = '#bdc5aa'; chalk.lineWidth = 2;
+  chalk.beginPath(); chalk.moveTo(52, 113); chalk.lineTo(712, 113); chalk.stroke();
+  chalk.font = '500 27px Inter, sans-serif'; chalk.fillText('CS3244', 54, 168);
+  chalk.font = '400 23px Inter, sans-serif'; chalk.fillText('Machine learning', 54, 205);
+  chalk.font = '500 27px Inter, sans-serif'; chalk.fillText('CS4347 / CS5647', 54, 420);
+  chalk.font = '400 23px Inter, sans-serif'; chalk.fillText('Sound & music computing', 54, 457);
+  // A chalk network and an audio wave make the board recognisable from across the room.
+  const layers = [[80, [264, 328]], [190, [242, 296, 350]], [300, [264, 328]]];
+  chalk.strokeStyle = 'rgba(219,227,203,.56)'; chalk.lineWidth = 2;
+  for (let layer = 0; layer < layers.length - 1; layer++) {
+    for (const y of layers[layer][1]) for (const yy of layers[layer + 1][1]) {
+      chalk.beginPath(); chalk.moveTo(layers[layer][0], y); chalk.lineTo(layers[layer + 1][0], yy); chalk.stroke();
+    }
+  }
+  chalk.strokeStyle = '#dce4ce'; chalk.fillStyle = '#203d35'; chalk.lineWidth = 3;
+  for (const [x, ys] of layers) for (const y of ys) {
+    chalk.beginPath(); chalk.arc(x, y, 12, 0, Math.PI * 2); chalk.fill(); chalk.stroke();
+  }
+  chalk.strokeStyle = '#ddc17f'; chalk.lineWidth = 3;
+  chalk.beginPath();
+  for (let x = 390; x <= 700; x += 2) {
+    const y = 296 + Math.sin((x - 390) * 0.052) * 40 * Math.sin((x - 390) / 310 * Math.PI);
+    if (x === 390) chalk.moveTo(x, y); else chalk.lineTo(x, y);
+  }
+  chalk.stroke();
+  chalk.strokeStyle = 'rgba(220,228,206,.4)'; chalk.lineWidth = 1;
+  chalk.beginPath(); chalk.moveTo(385, 296); chalk.lineTo(706, 296); chalk.stroke();
+  chalk.fillStyle = '#becab5'; chalk.font = '400 18px Inter, sans-serif';
+  chalk.fillText('share · explore · learn', 54, 526);
+
+  const board = rbox(1.88, 1.48, 0.09, 0.035, M.walnutDark); at(board, 0, 2.13, 0); teaching.add(board);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.71, 1.30), new THREE.MeshStandardMaterial({ map: T.toTexture(chalkCanvas), roughness: 0.96 }));
+  at(face, 0, 2.13, 0.051); face.receiveShadow = true; teaching.add(face);
+  const edges = [];
+  frameXY(edges, -0.94, 0.94, 1.39, 2.87, 0.075, 0.065, 0.06);
+  teaching.add(bake(edges, M.walnutLight));
+  const brace = (a, b, radius, material) => {
+    const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b), direction = to.clone().sub(from);
+    const beam = cyl(radius, radius * 1.05, direction.length(), material, 12);
+    beam.position.copy(from.add(to).multiplyScalar(0.5));
+    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+    return beam;
+  };
+  teaching.add(brace([-0.80, 0.055, 0.14], [-0.52, 2.68, -0.07], 0.037, M.walnutLight));
+  teaching.add(brace([0.80, 0.055, 0.14], [0.52, 2.68, -0.07], 0.037, M.walnutLight));
+  teaching.add(brace([0, 0.055, -0.78], [0, 2.55, -0.10], 0.034, M.walnut));
+  teaching.add(at(box(1.48, 0.07, 0.09, M.walnutLight), 0, 0.54, 0.08));
+  teaching.add(at(rbox(1.96, 0.055, 0.24, 0.015, M.walnutLight), 0, 1.365, 0.105));
+  [-0.70, 0.70].forEach((x) => { teaching.add(at(ball(0.032, M.brass, 12), x, 1.47, 0.098)); });
+  const chalkStick = cyl(0.018, 0.018, 0.25, M.ivory, 12); chalkStick.rotation.z = Math.PI / 2;
+  at(chalkStick, -0.42, 1.415, 0.13); teaching.add(chalkStick);
+  const eraser = rbox(0.24, 0.07, 0.105, 0.014, M.walnutDark); at(eraser, 0.51, 1.425, 0.13); teaching.add(eraser);
+
+  const service = new THREE.Group();
+  service.position.set(0.0, 0, 4.18);
+  service.rotation.y = -0.14;
+  service.add(at(rbox(1.65, 0.08, 1.02, 0.055, M.walnutLight), 0, 1.15, 0));
+  service.add(at(box(1.42, 0.19, 0.80, M.walnut), 0, 1.025, 0));
+  for (const x of [-0.66, 0.66]) for (const z of [-0.36, 0.36]) {
+    service.add(brace([x * 1.08, 0.055, z * 1.08], [x, 1.10, z], 0.037, M.walnutDark));
+    service.add(at(cyl(0.04, 0.038, 0.12, M.brass, 12), x * 1.08, 0.07, z * 1.08));
+  }
+  const drawer = rbox(1.34, 0.13, 0.025, 0.01, M.walnutLight); at(drawer, 0, 1.025, 0.415); service.add(drawer);
+  const pull = cyl(0.014, 0.014, 0.28, M.brass, 12); pull.rotation.z = Math.PI / 2;
+  at(pull, 0, 1.025, 0.45); service.add(pull);
+
+  // An open review folio: content is decorative, while the service panel carries the full list.
+  const folio = new THREE.Group(); at(folio, -0.14, 1.21, 0.02); folio.rotation.y = -0.11;
+  folio.add(at(flatSlab(1.08, 0.72, 0.045, 0.03, M.leatherDark), 0, 0, 0));
+  const pageCanvas = T.makeCanvas(1024, 640), paper = pageCanvas.getContext('2d');
+  paper.fillStyle = '#eee7d6'; paper.fillRect(0, 0, 1024, 640);
+  paper.fillStyle = '#253f35'; paper.font = '600 57px "Source Serif 4", Georgia, serif'; paper.fillText('Peer review', 45, 80);
+  paper.font = '500 30px Inter, sans-serif'; paper.fillText('Research community', 45, 130);
+  paper.fillStyle = '#a48b55'; paper.fillRect(45, 160, 410, 3);
+  paper.fillStyle = '#71766b';
+  for (let i = 0; i < 14; i++) paper.fillRect(45, 200 + i * 25, 370 - (i % 4) * 29, 5);
+  paper.fillStyle = '#253f35'; paper.font = '600 52px "Source Serif 4", Georgia, serif'; paper.fillText('Service', 558, 80);
+  paper.font = '500 32px Inter, sans-serif'; paper.fillText('ACL ARR', 558, 143);
+  paper.fillStyle = '#a48b55'; paper.fillRect(558, 173, 410, 3);
+  paper.strokeStyle = '#68776a'; paper.lineWidth = 3;
+  for (let i = 0; i < 4; i++) {
+    const y = 235 + i * 76;
+    paper.strokeRect(558, y - 14, 20, 20);
+    paper.beginPath(); paper.moveTo(562, y - 5); paper.lineTo(569, y + 1); paper.lineTo(580, y - 18); paper.stroke();
+    paper.fillStyle = '#71766b'; paper.fillRect(598, y - 13, 330 - (i % 2) * 38, 5); paper.fillRect(598, y + 9, 278, 4);
+  }
+  const page = new THREE.Mesh(new THREE.PlaneGeometry(0.99, 0.64), new THREE.MeshStandardMaterial({ map: T.toTexture(pageCanvas), roughness: 0.94 }));
+  page.rotation.x = -Math.PI / 2; at(page, 0, 0.027, 0); page.receiveShadow = true; folio.add(page);
+  folio.add(at(box(0.014, 0.008, 0.66, M.walnutDark), 0, 0.03, 0));
+  service.add(folio);
+
+  // A slim correspondence tray and fountain pen finish the working surface.
+  const tray = new THREE.Group(); at(tray, 0.58, 1.20, -0.21);
+  tray.add(at(box(0.32, 0.022, 0.42, M.brass), 0, 0, 0));
+  tray.add(at(box(0.022, 0.075, 0.42, M.brass), -0.15, 0.035, 0), at(box(0.022, 0.075, 0.42, M.brass), 0.15, 0.035, 0));
+  tray.add(at(box(0.32, 0.075, 0.022, M.brass), 0, 0.035, -0.20));
+  for (let i = 0; i < 3; i++) {
+    const sheet = box(0.26, 0.008, 0.34, M.paper); at(sheet, (i % 2) * 0.007, 0.02 + i * 0.009, 0.005); sheet.rotation.y = (i - 1) * 0.04; tray.add(sheet);
+  }
+  service.add(tray);
+  const pen = new THREE.Group(); pen.rotation.z = Math.PI / 2; pen.rotation.y = 0.33;
+  pen.add(cyl(0.016, 0.016, 0.40, M.ebony, 14), at(cyl(0.018, 0.018, 0.055, M.brass, 14), 0, 0.12, 0));
+  pen.add(at(cyl(0.016, 0.002, 0.065, M.brass, 14), 0, -0.23, 0));
+  at(pen, 0.37, 1.21, 0.34); service.add(pen);
+
+  return {
+    teaching, service,
+    hotspots: { teaching: [-5.05, 2.98, 1.65], service: [0, 1.55, 4.18] },
+  };
 }
 
 // ------------------------------------------------------------------ the wall clock

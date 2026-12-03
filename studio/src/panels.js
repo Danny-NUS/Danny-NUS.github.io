@@ -35,6 +35,8 @@ export class Panels {
       stage: () => this.buildClone('On stage', 'Where the questions come from', '#about .stage', ['h3']),
       news: () => this.buildNews(),
       about: () => this.buildAbout(),
+      teaching: () => this.buildClone('Teaching', 'Courses at NUS', '#teaching', ['h3']),
+      service: () => this.buildClone('Service', 'Reviewing & academic community', '#service', ['h3']),
     }[name];
     if (!build) return;
     this.body.innerHTML = '';

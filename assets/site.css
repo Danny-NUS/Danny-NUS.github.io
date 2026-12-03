@@ -128,8 +128,6 @@ html:not(.js) .studio { height: 0; min-height: 0; }
   text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45);
 }
 :root[data-mode="light"] .studio-id h1 { text-shadow: none; }
-.studio-role { margin: 14px 0 0; color: var(--ink); font: 500 15px/1.5 var(--sans); letter-spacing: 0.005em; }
-.studio-role span { display: block; margin-top: 3px; color: var(--muted); font-size: 12.5px; font-weight: 400; }
 .studio-quick-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; pointer-events: auto; }
 .studio-quick-links a { display: inline-flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 44px; padding: 0 16px; border: 1px solid var(--glass-line); border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font: 500 13px var(--sans); text-decoration: none; transition: color 0.2s, border-color 0.2s, background 0.2s; }
 .studio-quick-links a span { color: var(--brass); }
@@ -363,6 +361,9 @@ html:not(.js) .studio { height: 0; min-height: 0; }
 .panel-body .record { display: block; }
 .panel-body .record > div + div { margin-top: 22px; }
 .panel-body .record h3 { font-size: 20px; }
+.panel-body .academic-record ul { list-style: none; margin: 0; padding: 0; }
+.panel-body .academic-record li { padding: 18px 0; border-top: 1px solid var(--glass-line); color: var(--muted); font: 400 16px/1.6 var(--sans); }
+.panel-body > .academic-record li:first-child { border-top: 0; padding-top: 4px; }
 .panel-body .stage { display: block; margin: 0; padding: 0; border: 0; }
 .panel-body .stage-text p { font-size: 17px; }
 .panel-body .program { margin-top: 18px; }
@@ -497,8 +498,6 @@ html:not(.js) .studio { height: 0; min-height: 0; }
 @media (max-width: 899px) {
   .studio { min-height: 560px; }
   .studio-id h1 { font-size: clamp(30px, 8.6vw, 38px); }
-  .studio-role { margin-top: 10px; font-size: 13px; }
-  .studio-role span { max-width: 26em; font-size: 12px; }
   .studio-quick-links { margin-top: 12px; gap: 6px; }
   .studio-quick-links a { padding: 0 12px; gap: 12px; }
   .studio-dock { gap: 10px; justify-items: stretch; }
@@ -506,12 +505,12 @@ html:not(.js) .studio { height: 0; min-height: 0; }
   .studio-enter { grid-column: 1; grid-row: 1; height: 50px; }
   .studio-hint { grid-row: 2; max-width: none; text-align: center; font-size: 13px; }
   .studio-caption { justify-self: center; }
-  .studio.is-live .studio-places { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: min(100%, 440px); justify-self: center; }
+  .studio.is-live .studio-places { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; width: min(100%, 440px); justify-self: center; }
   .studio-places button {
-    grid-column: span 2;
+    grid-column: span 3;
     min-width: 0;
     min-height: 44px;
-    padding: 0 8px;
+    padding: 0 5px;
     border: 1px solid var(--glass-line);
     border-radius: 999px;
     background: var(--glass);
@@ -519,7 +518,7 @@ html:not(.js) .studio { height: 0; min-height: 0; }
     -webkit-backdrop-filter: blur(12px);
     font: 500 13px var(--sans);
   }
-  .studio-places button:nth-last-child(-n + 2) { grid-column: span 3; }
+  .studio-places button:nth-last-child(-n + 3) { grid-column: span 4; }
   .studio-panel {
     top: auto;
     left: 10px;
@@ -763,6 +762,7 @@ html:not(.js) .studio { height: 0; min-height: 0; }
 
 /* --- academic record */
 .record { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3.6vw, 56px); }
+.academic-record { scroll-margin-top: 100px; }
 .record h3 { margin: 0 0 16px; font: 400 26px var(--serif); letter-spacing: -0.015em; }
 .record ul { list-style: none; margin: 0; padding: 0; }
 .record li { padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); font: 400 15.5px/1.5 var(--sans); }
@@ -836,6 +836,10 @@ html:not(.js) .studio { height: 0; min-height: 0; }
   .mast-row { grid-template-columns: 1fr; }
   .mast-portrait { width: 112px; height: 112px; border-radius: 18px; }
   .contact-mail { font-size: clamp(22px, 6.8vw, 36px); overflow-wrap: anywhere; }
+}
+
+@media (max-width: 360px) {
+  .studio-places button { font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

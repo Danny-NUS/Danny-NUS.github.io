@@ -30,8 +30,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css?v=20261203-studio1">
-  <link rel="modulepreload" href="assets/studio.js?v=20261203-studio1">
+  <link rel="stylesheet" href="assets/site.css?v=20261203-room-preview1">
+  <link rel="modulepreload" href="assets/studio.js?v=20261203-room-preview1">
 </head>
 
 <body>
@@ -43,7 +43,6 @@
 
     <div class="studio-id">
       <h1>Junchuan Zhao</h1>
-      <p class="studio-role">Generative audio &amp; human motion<span>Ph.D. student · National University of Singapore</span></p>
       <nav class="studio-quick-links" aria-label="Research shortcuts">
         <a href="#all-publications">Publications <span aria-hidden="true">↗</span></a>
         <a href="assets/files/CV-junchuan.pdf?v=20261202.2">CV <span aria-hidden="true">↗</span></a>
@@ -60,11 +59,13 @@
     <div class="studio-dock">
       <p class="studio-caption" aria-live="polite"></p>
       <nav class="studio-places" aria-label="Places in the studio">
-        <button type="button" data-go="papers">Publications</button>
+        <button type="button" data-go="papers" aria-label="Publications">Papers</button>
         <button type="button" data-go="piano">Piano</button>
         <button type="button" data-go="stage">On stage</button>
         <button type="button" data-go="news">News</button>
         <button type="button" data-go="about">About</button>
+        <button type="button" data-go="teaching">Teaching</button>
+        <button type="button" data-go="service">Service</button>
       </nav>
       <div class="studio-actions">
         <p class="studio-hint"><span class="hint-mouse">Drag to look around. The brass dots open things.</span><span
@@ -832,7 +833,7 @@
       <div class="wrap">
         <h2 class="section-title" id="record-title"><span class="sec-num">V</span>Teaching, service and honours</h2>
         <div class="record">
-          <div>
+          <div class="academic-record" id="teaching">
             <h3>Teaching</h3>
             <ul>
               <li>Teaching Assistant, CS3244 Machine Learning, Sem 2 AY2025/26</li>
@@ -840,10 +841,10 @@
               <li>Teaching Assistant, CS4347/CS5647 Sound and Music Computing, Sem 1 AY2024/25</li>
             </ul>
           </div>
-          <div>
+          <div class="academic-record" id="service">
             <h3>Service</h3>
             <ul>
-              <li>Reviewer for ToMM, TASLP, INTERSPEECH, ICASSP, ISMIR, ACM MM, AAAI, NeurIPS, EMNLP and SLT</li>
+              <li>Reviewer for ToMM, TASLP, INTERSPEECH, ICASSP, ISMIR, ACM MM, AAAI, NeurIPS, EMNLP, ACL ARR and SLT</li>
               <li>Event chair and performer, NUS Sound and Music Computing Concert 2025</li>
               <li>Featured performer at NUS SMC Concert and NUS Jazz Band events</li>
             </ul>
@@ -879,8 +880,8 @@
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261203-studio1" defer></script>
-  <script type="module" src="assets/studio.js?v=20261203-studio1"></script>
+  <script src="assets/site.js?v=20261203-room-preview1" defer></script>
+  <script type="module" src="assets/studio.js?v=20261203-room-preview1"></script>
 </body>
 
 </html>

@@ -18,6 +18,8 @@ const VIEWS = {
   stage: { target: [-2.4, 2.2, 2.3], pos: [3.6, 4.2, 8.6] },
   news: { target: [4.7, 3.3, -4.8], pos: [3.4, 3.8, 1.6] },
   about: { target: [-5.2, 2.5, -1.2], pos: [0.6, 4.6, 2.0] },
+  teaching: { target: [-5.05, 1.85, 1.65], pos: [0.3, 3.9, 5.2] },
+  service: { target: [0, 1.1, 4.18], pos: [3.5, 4.6, 9.6] },
 };
 
 // Hotspots: a brass dot on each object that opens something. The name shows on hover or focus.
@@ -27,6 +29,8 @@ const LABELS = [
   { go: 'stage', title: 'On stage', sub: 'The microphone', at: [-2.4, 3.95, 2.3] },
   { go: 'news', title: 'News', sub: 'The corkboard', at: [4.7, 4.4, -4.8] },
   { go: 'about', title: 'About', sub: 'The desk', at: [-5.4, 3.05, -1.25] },
+  { go: 'teaching', title: 'Teaching', sub: 'The chalkboard', at: [-5.05, 2.98, 1.65] },
+  { go: 'service', title: 'Service', sub: 'The review table', at: [0, 1.55, 4.18] },
 ];
 
 export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMode }) {
@@ -77,11 +81,12 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   const bookcase = P.buildBookcase(M);
   const wallClock = P.buildClock(M);
   const pictureLight = P.buildPictureLight(M);
+  const academic = P.buildAcademicCorners(M);
   const loadImage = (src) => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
   const picks = papers.filter((p) => p.selected && p.image).slice(-3).reverse();
   const frames = P.buildFrames(M, picks, loadImage);
   scene.add(room.group, piano.group, listening.group, crate.group, mic.group, desk.group, cork.group, lamp.group, plants, frames.group,
-    pendants.group, lounge.group, bookcase, wallClock.group, pictureLight);
+    pendants.group, lounge.group, bookcase, wallClock.group, pictureLight, academic.teaching, academic.service);
   const roomBounds = new THREE.Box3().setFromObject(room.group);
   const roomCenter = roomBounds.getCenter(new THREE.Vector3());
   const roomCorners = [];
@@ -237,6 +242,8 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   tag(mic.group, 'stage');
   tag(cork.group, 'news');
   tag(desk.group, 'about');
+  tag(academic.teaching, 'teaching');
+  tag(academic.service, 'service');
   tag(frames.group, 'frame');
   lamp.hit.forEach((m) => { m.userData.kind = 'lamp'; pickables.push(m); });
   // the record sleeves swapped materials above, so point the records at the new ones
@@ -510,14 +517,65 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   let view = 'home';
   let tween = null;
   const offset = { x: 0, y: 0, tx: 0, ty: 0 };
-  const homeFrame = { distance: 1.05, offsetY: 0 };
-  function frameMobileRoom() {
+  const homeFrame = { distance: 1.05, offsetX: 0, offsetY: 0 };
+  const homeTarget = new THREE.Vector3(...VIEWS.home.target);
+  const homeDirection = new THREE.Vector3(...VIEWS.home.pos).sub(homeTarget);
+  const homeDistance = homeDirection.length();
+  homeDirection.normalize();
+  const homeRight = new THREE.Vector3().crossVectors(camera.up, homeDirection).normalize();
+  const homeUp = new THREE.Vector3().crossVectors(homeDirection, homeRight);
+  const roomProfile = [];
+  let nearestRoomDepth = 0;
+  room.group.updateWorldMatrix(true, true);
+  room.group.traverse((object) => {
+    const positions = object.isMesh && object.geometry?.getAttribute('position');
+    if (!positions) return;
+    const point = new THREE.Vector3();
+    for (let i = 0; i < positions.count; i++) {
+      point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).sub(homeTarget);
+      const depth = point.dot(homeDirection);
+      roomProfile.push([point.dot(homeRight), -point.dot(homeUp), depth]);
+      nearestRoomDepth = Math.max(nearestRoomDepth, depth);
+    }
+  });
+  function roomOnScreen(distance) {
+    const focal = size.h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const [x, y, depth] of roomProfile) {
+      const scale = focal / (distance - depth);
+      left = Math.min(left, x * scale); right = Math.max(right, x * scale);
+      top = Math.min(top, y * scale); bottom = Math.max(bottom, y * scale);
+    }
+    return { left, right, top, bottom, width: right - left, height: bottom - top };
+  }
+  function frameHomeRoom() {
     if (size.w >= 900) {
+      const hostRect = host.getBoundingClientRect();
+      const entrance = hud.root.querySelector('.studio-enter')?.getBoundingClientRect();
+      const top = 24;
+      const bottom = Math.max(top + 180, Math.min(size.h - 24, (entrance?.top ?? hostRect.bottom - 76) - hostRect.top - 14));
+      const width = Math.max(240, size.w - 48), height = bottom - top;
+      // Fit the actual walls and floor, not the empty upper-front corners of their bounding box.
+      // Aim for a closer overview while keeping the whole silhouette clear of the page entrance.
       const aspect = Math.max(0.45, size.w / size.h);
-      homeFrame.distance = Math.pow(Math.max(1, 1.2 / aspect), 0.8) * 1.05;
-      homeFrame.offsetY = 0; camera.far = 120;
+      const originalScale = Math.pow(Math.max(1, 1.2 / aspect), 0.8) * 1.05;
+      const wanted = homeDistance * originalScale / 1.18;
+      let near = nearestRoomDepth + 1, far = homeDistance * 8;
+      for (let i = 0; i < 22; i++) {
+        const distance = (near + far) / 2;
+        const bounds = roomOnScreen(distance);
+        if (bounds.width > width || bounds.height > height) near = distance;
+        else far = distance;
+      }
+      const distance = Math.max(wanted, far * 1.01);
+      const bounds = roomOnScreen(distance);
+      homeFrame.distance = distance / homeDistance;
+      homeFrame.offsetX = (bounds.left + bounds.right) / 2;
+      homeFrame.offsetY = size.h / 2 + (bounds.top + bounds.bottom) / 2 - (top + bottom) / 2;
+      camera.far = 120;
       return;
     }
+    homeFrame.offsetX = 0;
     // Fit the room between the real header and navigation, including wrapped text.
     // Using the horizontal and vertical frusta avoids a crop on tall phones.
     const hostRect = host.getBoundingClientRect();
@@ -575,7 +633,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       name = 'papers';
     }
     if (name === 'frame') name = 'papers';
-    if (name === 'home') frameMobileRoom();
+    if (name === 'home') frameHomeRoom();
     const dest = viewPos(name);
     view = name;
     const dur = reduceMotion ? 0 : (name === 'home' ? 1.1 : 1.25);
@@ -587,7 +645,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       panels.close();
       state.pulled = false;
       layoutRecords();
-    } else if (name in { papers: 1, piano: 1, stage: 1, news: 1, about: 1 }) {
+    } else if (name in { papers: 1, piano: 1, stage: 1, news: 1, about: 1, teaching: 1, service: 1 }) {
       panels.open(name);
       if (name === 'papers' && state.current < 0) step(1);
       else if (name === 'papers') { state.pulled = true; layoutRecords(); panels.renderPapers(); }
@@ -608,8 +666,8 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   function updateOffsetTarget() {
     const open = view !== 'home';
     const wide = size.w >= 900;
-    offset.tx = open && wide ? Math.min(460, size.w * 0.36) / 2 : 0;
-    offset.ty = open && !wide ? size.h * 0.22 : (!open && !wide ? homeFrame.offsetY : 0);
+    offset.tx = open && wide ? Math.min(460, size.w * 0.36) / 2 : (!open ? homeFrame.offsetX : 0);
+    offset.ty = open && !wide ? size.h * 0.22 : (!open ? homeFrame.offsetY : 0);
   }
 
   // ---------------------------------------------------------------- input
@@ -673,7 +731,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     size.w = Math.max(1, r.width); size.h = Math.max(1, r.height);
     renderer.setSize(size.w, size.h, false);
     camera.aspect = size.w / size.h;
-    frameMobileRoom();
+    frameHomeRoom();
     updateOffsetTarget();
     if (tween) {
       // Rotation or a resize mid-flight must not land at the previous viewport's distance.
@@ -687,7 +745,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     wake(0.5);
   }
   new ResizeObserver(resize).observe(host);
-  const chromeObserver = new ResizeObserver(() => { if (size.w < 900 && view === 'home') resize(); });
+  const chromeObserver = new ResizeObserver(() => { if (view === 'home') resize(); });
   for (const element of hud.root.querySelectorAll('.studio-id, .studio-dock')) chromeObserver.observe(element);
 
   let inView = true;
@@ -747,7 +805,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     applyLight(dt);
 
     // hover glow
-    for (const kind of ['papers', 'turntable', 'piano', 'stage', 'news', 'about', 'frame']) {
+    for (const kind of ['papers', 'turntable', 'piano', 'stage', 'news', 'about', 'teaching', 'service', 'frame']) {
       const goal = hover === kind && view === 'home' ? 0.16 : 0;
       glowLevel[kind] = damp(glowLevel[kind] || 0, goal, 10, dt);
       if (glowLevel[kind] > 0.002 || goal) setGlow(kind, glowLevel[kind]);
