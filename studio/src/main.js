@@ -1228,7 +1228,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       if (homeChosen) return;
       const want = homeFor();
       if (want === homeMode) return;
-      if (view === 'home' && !intro) setHome(want);
+      if (view === 'home') { intro = null; setHome(want); }
       else { homeMode = want; homeLabels(); }
     }, 150);
   });

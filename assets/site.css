@@ -408,7 +408,10 @@ html:not(.js) .studio { height: 0; min-height: 0; }
 }
 .turn-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .turn-btn:hover, .turn-btn:focus-visible { border-color: color-mix(in srgb, var(--brass) 60%, transparent); color: var(--brass); }
-@media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) { .turn-btn { display: inline-grid; } }
+@media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
+  .turn-btn { display: inline-grid; }
+  .studio-id { max-width: calc(100% - 2 * var(--edge) - 114px); }
+}
 
 /* leaving full screen, after "See the whole room sideways" */
 .fs-exit {
