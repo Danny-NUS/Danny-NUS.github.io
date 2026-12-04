@@ -9,6 +9,7 @@ import { buildSnowscape } from './snowscape.js';
 import * as MUS from './music.js';
 import { parseMidi, performance as perform, recording } from './midi.js';
 import { Panels, KEYMAP } from './panels.js';
+import { createMusic, remembersOff as musicOff, COMPOSER } from './bgm.js';
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -39,11 +40,16 @@ const LABELS = [
   { go: 'about', title: 'About', sub: 'The desk', at: [-5.4, 3.05, -1.25] },
   { go: 'teaching', title: 'Teaching', sub: 'The chalkboard', at: [-5.05, 2.98, 1.65] },
   { go: 'service', title: 'Service', sub: 'The review table', at: [0, 1.55, 4.18] },
+  { go: 'radio', title: 'Radio', sub: 'Play or pause the music', at: [4.25, 2.62, -4.5] },
   { go: 'window', title: 'Window', sub: 'Look outside', at: [2.62, 4.62, -5.0] },
 ];
 
 export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMode, festive = false }) {
   const coarse = matchMedia('(pointer: coarse)').matches;
+  let music = null;   // the background music (bgm.js), made once the piano and records exist
+  // a phone on its side: short and wide. The page's CSS lays the studio out for it with the same query.
+  const sidewaysMQ = matchMedia('(max-height: 520px) and (orientation: landscape)');
+  const sideways = () => sidewaysMQ.matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -165,25 +171,33 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   }
 
   // little notes that float up from whatever is playing
-  const noteTex = (() => {
+  // three kinds: a quaver, two beamed quavers and a crotchet
+  const noteTexs = [0, 1, 2].map((kind) => {
     const c = T.makeCanvas(128, 128), g = c.getContext('2d');
     g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineCap = 'round';
-    g.beginPath(); g.ellipse(44, 96, 20, 15, -0.45, 0, 7); g.fill();
-    g.beginPath(); g.moveTo(62, 92); g.lineTo(62, 22); g.quadraticCurveTo(76, 40, 98, 46); g.stroke();
+    if (kind === 1) {
+      [[30, 100], [86, 88]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, 17, 12, -0.45, 0, 7); g.fill(); });
+      g.beginPath(); g.moveTo(45, 96); g.lineTo(45, 30); g.moveTo(101, 84); g.lineTo(101, 18); g.stroke();
+      g.lineWidth = 11; g.beginPath(); g.moveTo(45, 32); g.lineTo(101, 20); g.stroke();
+    } else {
+      g.beginPath(); g.ellipse(44, 96, 20, 15, -0.45, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(62, 92); g.lineTo(62, 22); if (!kind) g.quadraticCurveTo(76, 40, 98, 46); g.stroke();
+    }
     return T.toTexture(c);
-  })();
+  });
   const floaters = [];
-  function emitNote(origin, color) {
+  function emitNote(origin, color, scale = 0.32) {
     let n = floaters.find((f) => !f.alive);
     if (!n) {
-      if (floaters.length > 40) return;
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex, transparent: true, depthWrite: false }));
-      sprite.scale.setScalar(0.32);
+      if (floaters.length > 70) return;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTexs[0], transparent: true, depthWrite: false }));
       scene.add(sprite);
       n = { sprite }; floaters.push(n);
     }
     n.alive = true; n.age = 0; n.life = 2.2 + Math.random() * 0.8;
     n.sprite.visible = true;
+    n.sprite.material.map = noteTexs[Math.floor(Math.random() * 3)];
+    n.sprite.scale.setScalar(scale);
     n.sprite.material.color.set(color);
     n.sprite.position.copy(origin).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5));
     n.drift = new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.85 + Math.random() * 0.4, (Math.random() - 0.5) * 0.4);
@@ -334,6 +348,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   const fly = new THREE.Mesh(listening.vinyl.geometry, listening.vinyl.material);
   fly.visible = false; fly.castShadow = true; scene.add(fly);
   const deck = { spin: 0, speed: 0, arm: 0.05, armTarget: 0.05, flight: null, playBus: null, timer: null };
+  if (bookcase.userData.radio) tag(bookcase.userData.radio, 'radio');
   function playRecord() {
     if (state.current < 0) return;
     const paper = order[state.current];
@@ -341,12 +356,16 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     A.audio();
     stopRecord(true);
     stopTune();
+    music?.quiet('record', true);
     state.playingId = paper.id;
+    deck.title = paper.short || paper.title;
     panels.renderPapers();
     const start = crate.records[state.current].sleeve.getWorldPosition(new THREE.Vector3());
     deck.flight = { t: 0, start: performance.now(), from: start, to: listening.platterWorld(), paper };
     fly.visible = true;
-    if (view === 'papers') setTimeout(() => moveCamera('turntable'), reduceMotion ? 0 : 350);
+    if (view === 'papers') setTimeout(() => {
+      if (state.playingId === paper.id && view === 'papers') moveCamera('turntable');
+    }, reduceMotion ? 0 : 350);
     caption(paper, 'On the turntable');
     wake(12);
   }
@@ -364,16 +383,18 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       // its own sound, or failing that a short phrase drawn from the paper itself. The grand and
       // the score may still be loading the first time; wait a moment for them.
       const pick = MUS.recordPick(order.findIndex((p) => p.id === paper.id), festive);
+      deck.title = pick ? pick.piece.title : (paper.short || paper.title);
       let take = null;
       if (pick) {
         try { [, take] = await Promise.all([A.ready(2.5), pick.piece.file.endsWith('.mp3') ? null : takeOf(pick.name)]); } catch (e) { take = null; }
       }
       if (token !== deck.token) return;
-      deck.playBus = A.bus({ vinyl: true });
+      const playBus = deck.playBus = A.bus({ vinyl: true });
       const t0 = A.now() + 0.1;
       let seconds = 7.6;
       if (pick && pick.piece.file.endsWith('.mp3')) {
-        seconds = await A.playFile(new URL(`music/${pick.piece.file}`, import.meta.url), t0, deck.playBus).catch(() => 7.6);
+        seconds = await A.playFile(new URL(`music/${pick.piece.file}`, import.meta.url), t0, playBus).catch(() => 7.6);
+        if (token !== deck.token) { playBus.source?.stop(); return; }
         caption(paper, MUS.credit(pick.piece));
       } else if (take) {
         A.playEvents(take.events, t0, deck.playBus, { voice: pick.voice });
@@ -388,12 +409,15 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   function stopRecord(silent = false) {
     clearTimeout(deck.timer);
     deck.token = (deck.token || 0) + 1;
+    deck.flight = null;
+    fly.visible = false;
     if (deck.playBus) { deck.playBus.stop(); deck.playBus = null; }
     deck.armTarget = 0.05;
     listening.led.material.color.set('#ff6b4a');
     const was = state.playingId;
     state.playingId = null;
     if (!silent && was) { panels.renderPapers(); caption(null); }
+    if (was) music?.quiet('record', false);
     wake(3);
   }
 
@@ -406,8 +430,11 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     if (color) { k.mat.emissive.set(color); k.mat.emissiveIntensity = k.black ? 1.1 : 0.85; }
     wake(hold + 0.6);
   }
+  let keysQuiet = 0;
   function playKey(midi) {
     if (midi < P.KEY_LOW || midi > P.KEY_HIGH) return;
+    music?.quiet('keys', true);
+    clearTimeout(keysQuiet); keysQuiet = setTimeout(() => music?.quiet('keys', false), 5000);
     A.note(midi, 0, { velocity: 0.75 });
     press(midi, 0.25, '#ffcf8a');
     emitNote(pianoTop, '#ffcf8a');
@@ -419,6 +446,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     tune.timers.forEach(clearTimeout); tune.timers = [];
     if (tune.bus) { tune.bus.stop(); tune.bus = null; }
     if (tune.playing) { tune.playing = false; panels.syncTune(false); hud.tune.forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.querySelector('span').textContent = tuneLabel; }); caption(null); }
+    music?.quiet('piano', false);
   }
   const tuneLabel = 'Play my papers';
 
@@ -472,12 +500,103 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     const end = t0 + take.duration;
     tune.timers.push(setTimeout(() => { tune.bus = null; stopTune(); }, (end + 0.5 - A.now()) * 1000));
   }
+  // ---------------------------------------------------------------- the music, and its pill
+  // Background music (bgm.js) plays softly in turn, from the visitor's first click, tap or key
+  // press anywhere on the page, fading in. A small glass pill by the day/night button shows what
+  // is playing and does the one obvious thing: play or pause the background music (with a thin
+  // line for how far the piece has got), or stop the piano or a record while one of those plays.
+  // The wooden radio on the bookcase is its switch in the room, with notes rising from it.
+  music = createMusic({ getContext: () => A.audio(), onChange: () => wake(1) });
+  const pill = document.createElement('button');
+  pill.type = 'button'; pill.className = 'now-playing'; pill.hidden = true;
+  pill.innerHTML = '<span class="np-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="np-title"></span>'
+    + '<span class="np-btn" aria-hidden="true"><svg class="np-i-play" viewBox="0 0 16 16"><path d="M5.5 3.8v8.4l7-4.2z"/></svg><svg class="np-i-pause" viewBox="0 0 16 16"><rect x="4.2" y="4" width="2.6" height="8" rx="0.8"/><rect x="9.2" y="4" width="2.6" height="8" rx="0.8"/></svg><svg class="np-i-stop" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1.4"/></svg></span>'
+    + '<span class="np-progress" aria-hidden="true"><i></i></span>';
+  hud.root.querySelector('.studio-tools')?.prepend(pill);
+  const npTitle = pill.querySelector('.np-title'), npBar = pill.querySelector('.np-progress i');
+  let musicArmed = !musicOff();
+  function nowPlaying() {
+    if (tune.playing) {
+      if (tune.piece === 'papers') return { src: 'piano', act: 'stop', title: 'My papers, as a tune' };
+      const name = MUS.pianoSet(festive)[tune.piece] || MUS.pianoSet(festive)[0];
+      return { src: 'piano', act: 'stop', title: MUS.PIECES[name]?.title || 'The piano' };
+    }
+    if (state.playingId) return { src: 'record', act: 'stop', title: deck.title || 'A record' };
+    const st = music.state;
+    if (st === 'playing' || st === 'starting') return { src: 'music', act: 'pause', title: music.track.title };
+    if (st === 'paused' || st === 'quiet') return { src: 'music', act: 'play', title: music.track.title, paused: true };
+    return { src: 'music', act: 'play', title: 'Play music' };
+  }
+  let npKey = '', npShown = -1, credited = '';
+  function syncPill() {
+    const np = nowPlaying();
+    const key = `${np.src}|${np.act}|${np.title}|${musicArmed}`;
+    if (key !== npKey) {
+      npKey = key;
+      pill.hidden = false;
+      pill.dataset.src = np.src; pill.dataset.act = np.act;
+      pill.toggleAttribute('data-armed', np.src === 'music' && np.act === 'play' && musicArmed && !np.paused);
+      pill.classList.toggle('is-on', np.act !== 'play');
+      pill.toggleAttribute('data-track', np.src === 'music' && np.title !== 'Play music');
+      hud.root.classList.toggle('is-playing', np.act !== 'play');
+      npTitle.textContent = np.title;
+      const by = np.src === 'music' && np.title !== 'Play music' ? ` by ${COMPOSER} (ende.app)` : '';
+      const label = np.act === 'stop' ? `Stop the music: ${np.title}`
+        : np.act === 'pause' ? `Pause the music: ${np.title}${by}`
+        : np.paused ? `Play the music: ${np.title}${by}` : (musicArmed ? 'Play music (it also starts at your first click)' : 'Play music');
+      pill.setAttribute('aria-label', label); pill.title = label;
+      // a few seconds of credit when a background piece begins, if nothing else is captioned
+      if (np.src === 'music' && np.act === 'pause' && credited !== np.title) {
+        credited = np.title;
+        if (!hud.caption.classList.contains('is-on')) {
+          const text = `${np.title}, by ${COMPOSER} (ende.app)`;
+          caption(null, text);
+          setTimeout(() => { if (hud.caption.textContent === text) caption(null); }, 6000);
+        }
+      }
+    }
+    // how far the piece has got: a thin line along the pill's foot
+    const p = np.src === 'music' && np.title !== 'Play music' ? music.progress : 0;
+    if (Math.abs(p - npShown) > 0.002) { npShown = p; npBar.style.transform = `scaleX(${p.toFixed(4)})`; }
+  }
+  function toggleMusic() {
+    musicArmed = false;
+    if (music.state === 'playing' || music.state === 'starting') { music.pause(); return; }
+    if (tune.playing) stopTune();
+    if (state.playingId) stopRecord();
+    music.play({ fadeSecs: 2.5, byVisitor: true });
+  }
+  pill.addEventListener('click', () => {
+    if (pill.dataset.act === 'stop') { if (tune.playing) stopTune(); if (state.playingId) stopRecord(); }
+    else toggleMusic();
+    syncPill();
+    wake(1);
+  });
+  // The first click, tap or key press anywhere on the page starts the music, unless this visitor
+  // paused it on an earlier visit. A touch counts once the finger lifts (a swipe that scrolls does
+  // not count, so the next tap does); Tab and Escape, and a click on a link, are left alone.
+  const firstGesture = (e) => {
+    if (!musicArmed) return;
+    if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return;
+    if (e.type === 'pointerup' && e.pointerType === 'mouse') return;
+    if (e.type === 'keydown' && (e.metaKey || e.ctrlKey || e.altKey || ['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key))) return;
+    if (e.target?.closest?.('a, .now-playing, [data-go="radio"]')) return;
+    if (e.target === renderer.domElement && e.type !== 'keydown' && pick(e)?.userData.kind === 'radio') return;
+    if (tune.playing || state.playingId) { musicArmed = false; return; }
+    musicArmed = false;
+    music.play({ fadeSecs: 4 }).then((ok) => { if (!ok && music.state === 'idle' && !musicOff()) musicArmed = true; });
+  };
+  ['pointerdown', 'pointerup', 'keydown'].forEach((t) => window.addEventListener(t, firstGesture, { capture: true }));
+  const radioTop = new THREE.Vector3(4.25, 2.45, -4.4);
+  let radioClock = 0;
+
   // index: a piece in the panel's list, or 'papers' for the tune made of the papers
   function playTune(index = 0) {
     const same = tune.playing && tune.piece === index;
     if (tune.playing) stopTune();
     if (same) return;
     if (!A.audio()) return;
+    music?.quiet('piano', true);
     stopRecord(true);
     if (view === 'home') go('piano');
     if (index !== 'papers') {
@@ -624,7 +743,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   let windowNote = false;
   const offset = { x: 0, y: 0, tx: 0, ty: 0 };
   const homeFrame = { distance: 1.05, offsetX: 0, offsetY: 0 };
-  const homeName = () => (size.w < 900 ? 'homeNarrow' : 'home');
+  const homeName = () => (size.w < 900 && !sideways() ? 'homeNarrow' : 'home');
   // Every vertex of the walls and floor, seen from one home view: x right, y down, and depth
   // toward the camera, all relative to the view's target. Worked out once per view.
   const profiles = {};
@@ -663,7 +782,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     return { left, right, top, bottom, width: right - left, height: bottom - top };
   }
   function frameHomeRoom() {
-    if (size.w >= 900) {
+    if (size.w >= 900 || sideways()) {
       const hostRect = host.getBoundingClientRect();
       const entrance = hud.root.querySelector('.studio-enter')?.getBoundingClientRect();
       const top = 24;
@@ -744,6 +863,9 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
           for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (covered(x, m, lookY(m))) lo = m; else hi = m; }
           z = lo - 0.1;
         }
+        // On a tall, narrow screen the last stretch would lunge forward into the tree; the walk
+        // ends where stepping right would mean a big step in.
+        if (path.length && path[path.length - 1].z - z > 1.4) break;
         path.push({ off, z: Math.min(z0, z) });
       }
       // never step back out again further along, so the walk is smooth
@@ -777,10 +899,17 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   }
   // world units per screen pixel at the back wall, so a drag moves the room with the pointer
   const panScale = () => { const d = Math.max(2, camera.position.z + 5); return (2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / size.h; };
+  // Below 900px wide (and not on its side) a panel opens as a sheet from the bottom, and on an
+  // upright screen the room shows in the strip above it. Close-ups there keep the camera where it
+  // stands on a computer and widen the lens until the strip is about as wide a view as the room
+  // beside a panel on a computer, rather than stepping the camera back out through the walls.
+  const upright = () => size.w < 900 && !sideways() && size.w < size.h;
+  const stripLens = () => THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(16)) / (size.w / size.h))), LENS, 66);
   const lensFor = (name) => {
     if (name === 'home' && homeMode === 'front') return FRONT.fov;
     // phones see a tall slice of the window from the same spot, rather than stepping back past the piano
     if (name === 'window' && size.w < 700) return 64;
+    if (name !== 'home' && name !== 'window' && upright()) return stripLens();
     return VIEWS[name]?.fov || LENS;
   };
   function setHome(next) {
@@ -790,7 +919,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     const front = homeMode === 'front';
     const hm = hud.root.querySelector('.hint-mouse'), ht = hud.root.querySelector('.hint-touch');
     if (hm) hm.textContent = front ? 'Drag sideways to move. The brass dots open things.' : 'Drag to look around. The brass dots open things.';
-    if (ht) ht.textContent = front ? 'Tap a place to step closer. Two fingers slide along the room.' : 'Tap a place to step closer. Two fingers turn the room.';
+    if (ht) ht.textContent = front ? 'Swipe sideways to walk along the room. Tap a place to step closer.' : 'Tap a place to step closer. Two fingers turn the room.';
     const b = hud.root.querySelector('[data-view-toggle]');
     if (b) {
       b.setAttribute('aria-pressed', String(homeMode === 'overview'));
@@ -820,7 +949,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   }
   function fitDistance(v) {
     if (v === 'home') return homeFrame.distance;
-    if (v === 'window') return 1;
+    if (v === 'window' || upright()) return 1;
     // Close-ups retain their original framing and space for the side panel.
     const aspect = Math.max(0.45, size.w / size.h);
     return Math.pow(Math.max(1, 1.05 / aspect), 0.85);
@@ -833,6 +962,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     return { pos, target };
   }
   function go(name, opts = {}) {
+    if (name === 'radio') { toggleMusic(); return; }
     if (name === 'lamp') { setMode(mode === 'night' ? 'light' : 'night'); return; }
     if (name === 'piano' || name === 'papers' || name === 'turntable') A.prefetchPiano();
     if (name === 'turntable') {
@@ -859,6 +989,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       else { state.pulled = false; layoutRecords(); }
     }
     hud.root.dataset.view = name;
+    syncTouch();
     // a line under the view at the window, unless music is playing and its credit is showing
     const quiet = !tune.playing && !state.playingId;
     if (name === 'window' && quiet) { caption(null, festive ? 'Snow on the village. Click the window again to step back.' : 'The city from the studio. Click the window again to step back.'); windowNote = true; }
@@ -877,10 +1008,12 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   }
   function updateOffsetTarget() {
     const open = view !== 'home' && view !== 'window';   // the window view has no panel to make room for
-    const wide = size.w >= 900;
+    const side = sideways(), wide = size.w >= 900 || side;
     const overview = view === 'home' && homeMode === 'overview';
-    offset.tx = open && wide ? Math.min(460, size.w * 0.36) / 2 : (overview ? homeFrame.offsetX : 0);
-    offset.ty = open && !wide ? size.h * 0.22 : (overview ? homeFrame.offsetY : 0);
+    // a panel on the right takes this much of the width: the room moves left by half of it
+    const panelW = side ? Math.min(380, size.w * 0.48) + 10 : Math.min(460, size.w * 0.36);
+    offset.tx = open && wide ? panelW / 2 : (overview ? homeFrame.offsetX : 0);
+    offset.ty = open && !wide ? size.h * 0.29 : (overview ? homeFrame.offsetY : 0);
   }
 
   // ---------------------------------------------------------------- input
@@ -891,15 +1024,27 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     if (e.pointerType === 'touch') touches.set(e.pointerId, e.clientX);
     A.audio();
   });
-  const dropTouch = (e) => touches.delete(e.pointerId);
+  const dropTouch = (e) => {
+    if (!touches.delete(e.pointerId)) return;
+    if (e.type === 'pointerup' && !touches.size && inFront() && performance.now() - fling.t < 90) panFront(THREE.MathUtils.clamp(fling.v * 240, -3, 3));
+    fling.v = 0; fling.t = 0;
+  };
   renderer.domElement.addEventListener('pointercancel', dropTouch);
   window.addEventListener('pointerup', dropTouch);
+  // a quick sideways swipe keeps the room gliding a little after the finger lifts
+  const fling = { v: 0, t: 0 };
   renderer.domElement.addEventListener('pointermove', (e) => {
-    // sliding along the room in the front view: a mouse drag, or two fingers on a touch screen
+    // sliding along the room in the front view: a mouse drag, or a sideways swipe on a touch
+    // screen (one finger or two; an upward or downward swipe scrolls the page as usual)
     if (inFront() && !tween && !intro) {
       if (e.pointerType === 'touch') {
-        if (touches.has(e.pointerId) && touches.size >= 2) { panFront(-(e.clientX - touches.get(e.pointerId)) / touches.size * panScale()); }
-        if (touches.has(e.pointerId)) touches.set(e.pointerId, e.clientX);
+        if (touches.has(e.pointerId)) {
+          const dx = -(e.clientX - touches.get(e.pointerId)) / touches.size * panScale();
+          const now = performance.now(), dt = Math.max(8, now - fling.t);
+          fling.v = fling.t && now - fling.t < 120 ? fling.v * 0.6 + (dx / dt) * 0.4 : dx / dt; fling.t = now;
+          panFront(dx);
+          touches.set(e.pointerId, e.clientX);
+        }
       } else if (down && e.buttons) {
         panFront(-(e.clientX - down.lastX) * panScale()); down.lastX = e.clientX;
       }
@@ -919,7 +1064,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     down = null;
     if (moved > 6) return;
     const o = pick(e);
-    if (!o) { if (view !== 'home' && size.w >= 900) go('home'); return; }
+    if (!o) { if (view !== 'home' && (size.w >= 900 || sideways())) go('home'); return; }
     const kind = o.userData.kind;
     if (kind === 'piano' && o.userData.midi) { playKey(o.userData.midi); if (view !== 'piano') go('piano'); return; }
     if (kind === 'papers' && o.userData.paperId) {
@@ -982,9 +1127,104 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   }
   hud.tune.forEach((b) => b.addEventListener('click', () => playTune(0)));
 
+
+  // ---------------------------------------------------------------- walking the front view on a phone
+  // On a touch screen a sideways swipe walks along the room and an upward one scrolls the page,
+  // so the canvas lets the browser have vertical pans only. Elsewhere two fingers turn the room.
+  function syncTouch() {
+    if (!coarse) return;
+    renderer.domElement.style.touchAction = view === 'home' && homeMode === 'front' ? 'pan-y' : 'none';
+  }
+  syncTouch();
+  // Two glass arrows at the sides of the front view step along the room: always there on a touch
+  // screen, on a computer while the pointer is over the room. Each goes pale at its end of the room.
+  const steps = document.createElement('div');
+  steps.className = 'front-steps'; steps.hidden = true;
+  const arrow = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  steps.innerHTML = `<button type="button" class="front-step" data-step="-1" aria-label="Look further left">${arrow('M14.5 6l-6 6 6 6')}</button>`
+    + `<button type="button" class="front-step" data-step="1" aria-label="Look further right">${arrow('M9.5 6l6 6-6 6')}</button>`;
+  hud.root.querySelector('.studio-labels')?.after(steps);
+  const [stepL, stepR] = steps.querySelectorAll('.front-step');
+  steps.addEventListener('click', (e) => {
+    const b = e.target.closest('.front-step');
+    if (!b || !inFront()) return;
+    // about half a screen at a time
+    panFront(Number(b.dataset.step) * Math.max(1, panScale() * size.w * 0.5));
+  });
+  let stepsKey = '';
+  function syncSteps() {
+    const show = inFront() && !intro && !tween && frontPan.max - frontPan.min > 0.2;
+    const atL = frontPan.goal <= frontPan.min + 0.03, atR = frontPan.goal >= frontPan.max - 0.03;
+    const key = show ? `${atL}${atR}` : '';
+    if (key === stepsKey) return;
+    stepsKey = key;
+    steps.hidden = !show;
+    stepL.disabled = atL; stepR.disabled = atR;
+  }
+
+  // A phone held upright sees only part of the front view, so the first time, a note in the room
+  // says to turn it sideways. Where the browser can do it (full screen, then landscape), the note
+  // is a button that does. It goes after a few seconds, at the first touch, or once the phone turns.
+  const TURN_KEY = 'studio-turn-tip-v1';
+  const canTurn = !!(document.fullscreenEnabled && hud.root.requestFullscreen && window.screen.orientation?.lock);
+  const uprightMQ = matchMedia('(orientation: portrait) and (max-width: 600px)');
+  const turnTip = document.createElement('button');
+  turnTip.type = 'button'; turnTip.className = 'turn-tip'; turnTip.hidden = true;
+  turnTip.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect class="tt-phone" x="11" y="5" width="10" height="18" rx="2.2"/><path class="tt-arc" d="M7 22.5a10.5 10.5 0 0 0 14.8 3.9M23.6 24.1l-1.8 2.3 2.8.6"/></svg>'
+    + `<span>${canTurn ? 'See the whole room sideways' : 'Turn your phone sideways to see the whole room'}</span>`;
+  steps.after(turnTip);
+  let turnTimer = 0, afterTurn = null;
+  const seenTurn = () => { try { return !!localStorage.getItem(TURN_KEY); } catch (e) { return false; } };
+  function hideTurn(seen) {
+    clearTimeout(turnTimer);
+    if (seen) { try { localStorage.setItem(TURN_KEY, '1'); } catch (e) { /* private mode */ } }
+    if (turnTip.hidden) return;
+    turnTip.classList.remove('is-on');
+    setTimeout(() => { turnTip.hidden = true; }, 350);
+    const next = afterTurn; afterTurn = null; next?.();
+  }
+  function showTurn(next) {
+    if (!coarse || !uprightMQ.matches || !inFront() || seenTurn()) return false;
+    afterTurn = next;
+    turnTip.hidden = false;
+    requestAnimationFrame(() => turnTip.classList.add('is-on'));
+    turnTimer = setTimeout(() => hideTurn(true), 7000);
+    window.addEventListener('pointerdown', (e) => { if (!turnTip.contains(e.target)) hideTurn(true); }, { once: true, capture: true });
+    return true;
+  }
+  turnTip.addEventListener('click', () => {
+    hideTurn(true);
+    if (!canTurn) return;
+    hud.root.requestFullscreen({ navigationUI: 'hide' })
+      .then(() => window.screen.orientation.lock('landscape'))
+      .catch(() => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); });
+  });
+  uprightMQ.addEventListener('change', () => { if (!uprightMQ.matches) hideTurn(true); });
+  // In full screen a button by the others leads back out (as does the phone's back gesture).
+  const fsExit = document.createElement('button');
+  fsExit.type = 'button'; fsExit.className = 'fs-exit'; fsExit.hidden = true;
+  fsExit.setAttribute('aria-label', 'Leave full screen'); fsExit.title = 'Leave full screen';
+  fsExit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  hud.root.querySelector('.studio-tools .mode-toggle')?.before(fsExit);
+  fsExit.addEventListener('click', () => document.exitFullscreen?.().catch(() => {}));
+  document.addEventListener('fullscreenchange', () => { fsExit.hidden = document.fullscreenElement !== hud.root; });
+
   // ---------------------------------------------------------------- frame loop
   const size = { w: 1, h: 1 };
+  // On an upright phone the music pill hangs under the day/night button, low enough to clear the
+  // name card beside it.
+  const idCard = hud.root.querySelector('.id-card'), toolsRow = hud.root.querySelector('.studio-tools');
+  function placePill() {
+    if (!idCard || !toolsRow) return;
+    const card = idCard.getBoundingClientRect(), row = toolsRow.getBoundingClientRect();
+    // right under the button when it fits beside the card; otherwise below the card
+    const fits = card.right + 10 <= row.right - (pill.offsetWidth || 84);
+    const drop = fits ? 8 : card.bottom - row.bottom + 10;
+    hud.root.style.setProperty('--np-drop', `${Math.max(8, Math.round(drop))}px`);
+  }
+  document.fonts?.ready.then(placePill);
   function resize() {
+    placePill();
     const r = host.getBoundingClientRect();
     size.w = Math.max(1, r.width); size.h = Math.max(1, r.height);
     renderer.setSize(size.w, size.h, false);
@@ -1068,7 +1308,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
         : d.pos.clone().sub(d.target).multiplyScalar(1.35).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.35).add(d.target).add(new THREE.Vector3(0, 3, 0));
       camera.position.lerpVectors(from, d.pos, k);
       controls.target.copy(d.target);
-      if (intro.t >= 1) { intro = null; setTimeout(showTip, 600); }
+      if (intro.t >= 1) { intro = null; placePill(); setTimeout(() => { if (!showTurn(() => setTimeout(showTip, 400))) showTip(); }, 600); }
     } else if (tween) {
       tween.t = tween.dur ? (performance.now() - tween.start) / (tween.dur * 1000) : 1;
       const k = ease(Math.min(1, tween.t));
@@ -1092,7 +1332,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     applyLight(dt);
 
     // hover glow
-    for (const kind of ['papers', 'turntable', 'piano', 'stage', 'news', 'about', 'teaching', 'service', 'frame']) {
+    for (const kind of ['papers', 'turntable', 'piano', 'stage', 'news', 'about', 'teaching', 'service', 'frame', 'radio']) {
       const goal = hover === kind && view === 'home' ? 0.16 : 0;
       glowLevel[kind] = damp(glowLevel[kind] || 0, goal, 10, dt);
       if (glowLevel[kind] > 0.002 || goal) setGlow(kind, glowLevel[kind]);
@@ -1132,6 +1372,19 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
         emitNote(w.add(new THREE.Vector3(0, 0.9, 0.3)), T.CAT[order.find((p) => p.id === state.playingId).cats[0]].color);
       }
     }
+    // the background music: notes rise from the radio (now and then one pops up elsewhere in the
+    // room) and its dial glows with the beat
+    if (music.state === 'playing') {
+      radioClock -= dt;
+      if (radioClock <= 0) {
+        radioClock = 0.5 + Math.random() * 0.55;
+        const colors = festive ? ['#ffcf8a', '#e4574c', '#7fd6a0', '#fff1d0'] : ['#ffcf8a', '#93cfbd', '#eaa5b3', '#fff1d0'];
+        const c = colors[Math.floor(Math.random() * colors.length)];
+        if (Math.random() < 0.75) emitNote(radioTop, c, 0.28);
+        else emitNote(new THREE.Vector3(-4.6 + Math.random() * 16.4, 0.5 + Math.random() * 2.2, -3.9 + Math.random() * 7.6), c, 0.24 + Math.random() * 0.12);
+      }
+    }
+    if (bookcase.userData.dial) bookcase.userData.dial.emissiveIntensity = damp(bookcase.userData.dial.emissiveIntensity, music.state === 'playing' ? 1.9 + 0.6 * Math.abs(Math.sin(t * 3.1)) : 1.2, 6, dt);
     updateNotes(dt);
     updateDust(dt, t);
     const pulse = 1 + Math.min(0.12, level * 1.4);
@@ -1153,14 +1406,24 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     if (season) season.update(dt, t, live.glow);
     if (outside) outside.update(dt, t, live.day, size.h * renderer.getPixelRatio());
 
+    syncPill();
+    syncSteps();
+
     // labels
-    const showLabels = view === 'home' && !intro && size.w >= 700;
+    const showLabels = view === 'home' && !intro && (size.w >= 700 || sideways());
+    const top = sideways() ? 50 : 70;
+    const placed = [];
     labelEls.forEach((l) => {
       v3.copy(l.at).project(camera);
       const x = (v3.x * 0.5 + 0.5) * size.w, y = (-v3.y * 0.5 + 0.5) * size.h;
-      const visible = showLabels && v3.z < 1 && x > 40 && x < size.w - 40 && y > 70 && y < size.h - 60;
+      const visible = showLabels && v3.z < 1 && x > 40 && x < size.w - 40 && y > top && y < size.h - 60;
+      // on a short screen two places can land almost on top of each other: the later one keeps its
+      // dot and shows its name only when pointed at
+      const tucked = visible && placed.some((p) => Math.abs(p.x - x) < 84 && Math.abs(p.y - y) < 46);
+      if (visible) placed.push({ x, y });
       l.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       l.el.classList.toggle('is-shown', visible);
+      l.el.classList.toggle('is-tucked', tucked);
       l.el.classList.toggle('is-hover', hover === l.go);
       l.el.tabIndex = visible ? 0 : -1;
     });
@@ -1185,7 +1448,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   };
   // ?debug in the address adds studio.look([x,y,z], [x,y,z], fov) for checking corners up close.
   if (new URLSearchParams(location.search).has('debug')) {
-    api.scene = scene; api.camera = camera; api.pan = frontPan;
+    api.scene = scene; api.camera = camera; api.pan = frontPan; api.music = music; api.frontPath = () => frontCache && { z0: frontCache.z0, path: frontCache.path.map((q) => [+q.off.toFixed(2), +q.z.toFixed(2)]) }; api.notes = () => floaters.filter((f) => f.alive).map((f) => f.sprite.position.toArray().map((v) => +v.toFixed(1)));
     api.look = (pos, target, fov = LENS) => {
       intro = null; tween = null; controls.enabled = true;
       controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity; controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;

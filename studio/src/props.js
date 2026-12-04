@@ -855,6 +855,7 @@ export function buildBookcase(M) {
   radio.add(new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.014, 8, 28), M.brass).translateX(0.26).translateY(0.31).translateZ(0.212));
   [0.17, 0.35].forEach((x) => { const k = cyl(0.03, 0.03, 0.03, M.brass, 14); k.rotation.x = Math.PI / 2; radio.add(at(k, x, 0.11, 0.215)); });
   g.add(radio);
+  g.userData.radio = radio; g.userData.dial = dial;           // main.js makes it the music's switch
   const pot = cyl(0.14, 0.11, 0.2, M.ceramic, 24); at(pot, cx + 0.72, y1 + 0.1, cz + 0.02); g.add(pot);
   const sprig = leafCluster(M, 9, 12, 0.34, 0.02, 0.36); at(sprig, cx + 0.72, y1 + 0.18, cz + 0.02); g.add(sprig);
   return g;

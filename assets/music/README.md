@@ -1,5 +1,27 @@
 # Music
 
+## The background music (`bgm/`)
+
+Five pieces by Sascha Ende, played softly in turn while the page is open, in the order below:
+the three gentle ones first, then the two livelier ones. Each visit opens with one of the gentle
+pieces, a different one each time. Downloaded from
+[ende.app](https://ende.app) (formerly filmmusic.io), where all his music is licensed
+[CC BY 4.0](https://ende.app/standard-license) and he makes the credit optional; the page credits
+him anyway, in the music pill's tooltip and for a few seconds under the room when each piece
+begins. The files were re-encoded smaller for the web (128 kbps; Silken Notes, which is mono,
+96 kbps); their tags, with the licence and the song's page, are kept.
+
+| File | Piece | Length | Page |
+| --- | --- | --- | --- |
+| `silent-movie-72.mp3` | Silent Movie 72 (gentle) | 1:57 | https://ende.app/en/song/12493-silent-movie-72 |
+| `silent-movie-69.mp3` | Silent Movie 69 (gentle) | 1:35 | https://ende.app/en/song/12489-silent-movie-69 |
+| `silken-notes.mp3` | Silken Notes (gentle) | 2:47 | https://ende.app/en/song/12285-silken-notes |
+| `silent-movie-141.mp3` | Silent Movie 141 | 1:50 | https://ende.app/en/song/13489-silent-movie-141 |
+| `silent-movie-4.mp3` | Silent Movie 4 | 3:46 | https://ende.app/en/song/12457-silent-movie-4 |
+
+To change the list or its order, edit `TRACKS` in `studio/src/bgm.js` (`gentle` marks the
+pieces a visit may open with; `lufs` is each file's measured loudness, used to even them out).
+
 ## The piano's piece
 
 | File | Piece | Composer | Performer | Source |

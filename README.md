@@ -4,8 +4,10 @@ Static academic homepage published with GitHub Pages. It opens on a small 3D mus
 full screen from the front, facing the window: the name on a glass panel with Publications and CV
 links, "Read the full page", and "Explore in 3D", which turns to the whole room as a model you can
 rotate ("Front view" comes back). In the front view, dragging sideways (or the left and right arrow
-keys, a sideways trackpad swipe, or two fingers on a phone) walks the camera along the room, as far
-each way as the picture still lands on the walls and floor. Toward the fireside the camera steps
+keys, a sideways trackpad swipe, a sideways swipe on a phone, or the glass arrows at the two sides
+of the room) walks the camera along the room, as far each way as the picture still lands on the
+walls and floor. The arrows are always there on touch screens; with a mouse they appear while the
+pointer is over the room, and each goes pale at its end of the room. Toward the fireside the camera steps
 closer as it goes (the room has no right-hand wall, so from the front view's distance the far end
 of the back wall would come into the picture), ending in front of the fireplace and the tree. The first time someone visits, a note above that button says
 what it does. Pointing at the name panel opens one line about the research. That last link leads to the regular homepage
@@ -28,11 +30,25 @@ so the scene needs no 3D model files.
 | Arc lamp | | Switches day and night (the same as the sun/moon button) |
 | Wall frames | Publications | Opens that paper |
 | Window | | Steps up to the window to look out (in the holidays, on a snowy village); a second click steps back |
+| Radio (on the bookcase) | | Plays or pauses the background music (the same as the music pill); notes rise from it while it plays |
 
-Each of the eight places carries a brass dot; its name appears on hover or keyboard focus, and
+Each of the nine places carries a brass dot; its name appears on hover or keyboard focus, and
 stays visible on touch screens. Esc steps back to the overview. Arrow keys flip records while
-the crate is open. Sound only starts after a click or key press. Phones get place
-buttons arranged in two rows, and one finger scrolls the page (two fingers turn the room). The
+the crate is open. Sound only starts after a click or key press.
+
+**Phones.** Held upright, a phone gets place buttons in two rows under the room; a sideways swipe
+walks along the room, an upward swipe scrolls the page, and in the 3D overview two fingers turn
+the room. The first time, a note in the room says to turn the phone sideways to see all of it
+(where the browser allows, as on Android, the note is a button that goes full screen in
+landscape; a button by the day/night switch leads back out). Turned sideways, or in any window
+under 520px tall and wider than it is tall, the studio has its own layout: the room fills the
+screen, the name shrinks to one line with its two links, the brass dots replace the place
+buttons, "Read the full page" and "Explore in 3D" sit small at the foot, and a panel opens down
+the right side with the room moving left to make space, as on a computer. Held upright, a panel
+opens as a sheet from the bottom and the close-up shows in the strip above it: the camera stays
+where it stands on a computer and the lens widens, rather than stepping back out through the walls.
+On an upright phone the walk ends at the fireplace and the tree, before the last stretch where the
+camera would have to lunge forward. The
 mobile overview fits the room between the name and those controls. The desktop overview fits a larger room silhouette into the available screen. Without WebGL or without
 JavaScript the room collapses and the regular page is the homepage.
 
@@ -87,6 +103,24 @@ the view outside `studio/src/snowscape.js`, and their textures `studio/src/winte
 
 ### Music
 
+**Background music.** Five piano pieces by Sascha Ende (ende.app, CC BY 4.0; see
+`assets/music/README.md`) play softly in turn, on a loop: three gentle ones first, then two
+livelier ones. Each visit opens with one of the gentle pieces, a different one each time. Browsers allow no sound until a visitor
+has clicked, tapped or pressed a key, so the music starts at the first of those anywhere on the
+page (a tap counts once the finger lifts; a click on a link, Tab and Escape do not count) and
+fades in over four seconds. Each new piece is credited for a few seconds under the room.
+
+**The music pill.** A small glass pill by the day/night button always shows the music. Before it
+starts it reads "Play music" and its play button breathes a few times; while background music
+plays it shows moving bars, the piece's name, a pause button and a thin line for how far the piece
+has got. One tap pauses or plays. While the piano or a record plays, the pill shows that piece
+with a stop button instead, and the background music fades out; it fades back in a moment after
+the piece ends or is stopped. It also waits while the visitor plays the piano's keys (it comes back
+five seconds after the last key) and while the tab is hidden. The wooden radio on the bookcase
+is the same switch in the room, and notes rise from it while the music plays. A visitor who pauses
+it stays paused on later visits until they press play. On an upright phone the pill hangs under the day/night button with just the bars and the
+button.
+
 All the music is by real composers, played by real people or from real scores. The list of
 pieces, and which plays where, is `studio/src/music.js`; the files are in `assets/music/` with a
 README listing each source and its terms.
@@ -125,7 +159,7 @@ README listing each source and its terms.
   skyline, record sleeves, wood grain, the inside of the piano), `audio.js` (the sampled grand
   and the other voices, the record filter, and how papers become notes), `midi.js` (reads MIDI
   files and plays them like a person), `music.js` (the pieces and which plays where),
-  `panels.js` (side panel), `main.js`
+  `bgm.js` (the background music), `panels.js` (side panel), `main.js`
   (camera, lighting, hotspots, interaction), `index.js` (entry and the holiday switch)
 - `assets/publications.json` — publication data
 - `scripts/render_publications.py` — standard-library renderer for the publication regions
