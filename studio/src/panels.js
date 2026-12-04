@@ -74,7 +74,8 @@ export class Panels {
         ${chips.map(([k, label, n]) => `<button type="button" class="crate-chip" data-filter="${k}" aria-pressed="${state.filter === k}" style="--c:${k === 'all' ? 'var(--ink)' : CAT[k].color}"><i></i>${esc(label)} <span>${n}</span></button>`).join('')}
       </div>
       <div class="record-card" aria-live="polite"></div>
-      <ol class="record-list"></ol>`;
+      <ol class="record-list"></ol>
+      <p class="panel-credit">Each record plays a public-domain piece, ragtime${this.hooks.festive?.() ? ' or a carol' : ''}, from scores typeset by the Mutopia Project. Piano sound: Salamander Grand Piano, recorded by Alexander Holm (CC BY 3.0).</p>`;
     this.body.querySelectorAll('.crate-chip').forEach((b) => b.addEventListener('click', () => this.hooks.onFilter(b.dataset.filter)));
     this.renderPapers();
   }
@@ -141,16 +142,34 @@ export class Panels {
       </div>
       <p class="panel-note">Z and X move down or up an octave.</p>
       <div class="panel-block">
+        <h4>On the music desk</h4>
+        <p>George Gershwin's 1924 song, as the pianist Adam Carroll recorded it for an Ampico player-piano roll in the late 1920s. The roll's holes were scanned note for note, so the touch, pedalling and rubato are all his. The records in the crate hold ragtime${this.hooks.festive?.() ? ' and carols' : ''}, each in its own sound.</p>
+        <ol class="setlist">
+          ${this.hooks.pianoSet().map((it, i) => `<li><button type="button" class="set-item" data-act="tune" data-piece="${i}" aria-pressed="false"><span class="set-icon" aria-hidden="true"></span><span class="set-title">${it.title}</span><span class="set-style">${it.performer ? `${it.composer}, played by ${it.performer}` : `${it.composer}, ${it.year}`}</span></button></li>`).join('')}
+        </ol>
+        <p class="panel-credit">Roll: Ampico 209613, scanned by Terry Smythe (kunstderfuge.com, non-commercial use). Piano sound: Salamander Grand Piano, recorded by Alexander Holm (CC BY 3.0).</p>
+      </div>
+      ${this.hooks.festive?.() ? '' : `<div class="panel-block">
         <h4>${countWord(this.hooks.records().papers.length)} papers, one tune</h4>
-        <p>Each paper plays one note, oldest first. The chords move through C, A minor, F and G as the years change, and voice papers sit highest. The score on the music desk is the same tune.</p>
-        <button type="button" class="transport play wide" data-act="tune">${this.hooks.tunePlaying() ? 'Stop' : 'Play my papers'}</button>
-      </div>`;
-    this.body.querySelector('[data-act="tune"]').addEventListener('click', () => this.hooks.onTune());
+        <p>Each paper plays one note, oldest first. The chords move through C, A minor, F and G as the years change, and voice papers sit highest.</p>
+        <button type="button" class="transport play wide" data-act="tune" data-piece="papers">${this.tuneLabel()}</button>
+      </div>`}`;
+    this.body.querySelectorAll('[data-act="tune"]').forEach((b) => b.addEventListener('click', () => this.hooks.onTune(b.dataset.piece === 'papers' ? 'papers' : Number(b.dataset.piece || 0))));
+    this.syncTune(this.hooks.tunePlaying(), this.hooks.playingPiece?.() ?? -1);
   }
 
-  syncTune(playing) {
-    const b = this.body.querySelector('[data-act="tune"]');
-    if (b) b.textContent = playing ? 'Stop' : 'Play my papers';
+  tuneLabel() { return 'Play my papers'; }
+
+  syncTune(playing, index = 0) {
+    this.body.querySelectorAll('[data-act="tune"]').forEach((b) => {
+      if (b.classList.contains('set-item')) {
+        const on = playing && Number(b.dataset.piece) === index;
+        b.setAttribute('aria-pressed', String(on));
+        b.classList.toggle('is-playing', on);
+      } else {
+        b.textContent = playing && index === 'papers' ? 'Stop' : this.tuneLabel();
+      }
+    });
   }
 
   flashKey(letter) {

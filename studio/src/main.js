@@ -4,6 +4,10 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import * as P from './props.js';
 import * as A from './audio.js';
 import * as T from './textures.js';
+import { buildFestive } from './festive.js';
+import { buildSnowscape } from './snowscape.js';
+import * as MUS from './music.js';
+import { parseMidi, performance as perform, recording } from './midi.js';
 import { Panels, KEYMAP } from './panels.js';
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -11,7 +15,9 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
 // Camera views: where the camera sits and what it looks at, in world units.
 const VIEWS = {
-  home: { target: [0.2, 1.1, -0.4], pos: [19.3, 15.3, 21.1] },
+  home: { target: [3.3, 1.2, -0.3], pos: [14.3, 14.8, 27.3] },   // fairly square-on: the room is wide and shallow
+  // phones look along the room's length instead, so it is not squeezed into a thin strip
+  homeNarrow: { target: [3.3, 1.2, -0.3], pos: [25.3, 17.7, 13.7] },
   papers: { target: [-3.2, 1.25, -3.6], pos: [-0.2, 5.4, 2.6] },
   turntable: { target: [0.75, 1.55, -4.2], pos: [2.6, 4.6, 0.6] },
   piano: { target: [1.6, 1.45, -0.4], pos: [-3.3, 4.2, -0.1] },
@@ -20,6 +26,8 @@ const VIEWS = {
   about: { target: [-5.2, 2.5, -1.2], pos: [0.6, 4.6, 2.0] },
   teaching: { target: [-5.05, 1.85, 1.65], pos: [0.3, 3.9, 5.2] },
   service: { target: [0, 1.1, 4.18], pos: [3.5, 4.6, 9.6] },
+  // up at the window, looking out
+  window: { target: [0.9, 3.3, -5.3], pos: [0.9, 3.4, -1.55], fov: 44 },
 };
 
 // Hotspots: a brass dot on each object that opens something. The name shows on hover or focus.
@@ -31,11 +39,12 @@ const LABELS = [
   { go: 'about', title: 'About', sub: 'The desk', at: [-5.4, 3.05, -1.25] },
   { go: 'teaching', title: 'Teaching', sub: 'The chalkboard', at: [-5.05, 2.98, 1.65] },
   { go: 'service', title: 'Service', sub: 'The review table', at: [0, 1.55, 4.18] },
+  { go: 'window', title: 'Window', sub: 'Look outside', at: [2.62, 4.62, -5.0] },
 ];
 
-export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMode }) {
+export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMode, festive = false }) {
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -50,7 +59,9 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.32;
 
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 120);
+  const LENS = 30;                                   // overview and close-ups
+  const FAR = 1500;                                  // deep enough for the hills outside the window
+  const camera = new THREE.PerspectiveCamera(LENS, 1, 0.5, FAR);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
@@ -68,7 +79,9 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   const years = [...new Set(papers.map((p) => p.year))].sort();
   const score = A.scorePapers(papers);
   const room = P.buildRoom(M);
-  const piano = P.buildPiano(M, score.map((s) => ({ midi: Math.max(...s.pitches) })));
+  // the music desk holds a real engraved folio: Gruber's Silent Night in the holidays, Joplin's Solace otherwise
+  const deskScore = new URL(`score/${festive ? 'silent-night' : 'solace'}.webp`, import.meta.url).href;
+  const piano = P.buildPiano(M, score.map((s) => ({ midi: Math.max(...s.pitches) })), { desk: deskScore, onLoad: () => wake(1) });
   const listening = P.buildListening(M);
   const crate = P.buildCrate(M, papers);
   const mic = P.buildMic(M);
@@ -82,27 +95,31 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   const wallClock = P.buildClock(M);
   const pictureLight = P.buildPictureLight(M);
   const academic = P.buildAcademicCorners(M);
+  const fireside = P.buildFireside(M);
+  const season = festive ? buildFestive(M) : null;
+  season?.dress(fireside);
+  scene.add(season ? season.group : P.buildCornerPlant(M));
+  // In the holidays the window looks out on a snowy village instead of the city.
+  const outside = festive ? buildSnowscape({ window: room.window }) : null;
+  if (outside) { scene.add(outside.group); room.window.night.visible = false; room.window.day.visible = false; }
+  // an invisible pane over the opening, so the window can be clicked
+  const windowPick = new THREE.Mesh(new THREE.PlaneGeometry(room.window.rect.x1 - room.window.rect.x0, room.window.rect.y1 - room.window.rect.y0), new THREE.MeshBasicMaterial({ visible: false }));
+  windowPick.position.set((room.window.rect.x0 + room.window.rect.x1) / 2, (room.window.rect.y0 + room.window.rect.y1) / 2, -5.1);
+  scene.add(windowPick);
   const loadImage = (src) => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
   const picks = papers.filter((p) => p.selected && p.image).slice(-3).reverse();
   const frames = P.buildFrames(M, picks, loadImage);
   scene.add(room.group, piano.group, listening.group, crate.group, mic.group, desk.group, cork.group, lamp.group, plants, frames.group,
-    pendants.group, lounge.group, bookcase, wallClock.group, pictureLight, academic.teaching, academic.service);
-  const roomBounds = new THREE.Box3().setFromObject(room.group);
-  const roomCenter = roomBounds.getCenter(new THREE.Vector3());
-  const roomCorners = [];
-  for (const x of [roomBounds.min.x, roomBounds.max.x]) {
-    for (const y of [roomBounds.min.y, roomBounds.max.y]) {
-      for (const z of [roomBounds.min.z, roomBounds.max.z]) roomCorners.push(new THREE.Vector3(x, y, z));
-    }
-  }
+    pendants.group, lounge.group, bookcase, wallClock.group, pictureLight, academic.teaching, academic.service, fireside.group);
 
   // ---------------------------------------------------------------- light
   const hemi = new THREE.HemisphereLight('#9cc3d8', '#4a3424', 0.85);
   const key = new THREE.DirectionalLight('#ffe2bf', 1.5);
-  key.position.set(9, 16, 9); key.target.position.set(0, 0, -1);
+  const midX = (P.ROOM.x0 + P.ROOM.x1) / 2 - 0.1;
+  key.position.set(midX + 9, 16, 9); key.target.position.set(midX, 0, -1);
   key.castShadow = true;
   key.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
-  Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 50 });
+  Object.assign(key.shadow.camera, { left: -13.5, right: 13.5, top: 11, bottom: -11, near: 1, far: 50 });
   key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; key.shadow.radius = 3;
   const fill = new THREE.DirectionalLight('#8fb7ff', 0.35); fill.position.set(-8, 7, 12);
   const windowGlow = new THREE.PointLight('#8fb0ff', 7, 9, 1.8); windowGlow.position.set(0.9, 3.4, -4.2);
@@ -134,7 +151,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     dustSeed.push({ a, r, y: Math.random() * 5.4, s: 0.05 + Math.random() * 0.12, w: Math.random() * 6 });
   }
   const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-  const dustMat = new THREE.PointsMaterial({ color: '#ffe9c2', size: 0.035, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending });
+  const dustMat = new THREE.PointsMaterial({ color: '#ffe9c2', size: 0.045, map: M.fx.glowMap, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending });
   const dust = new THREE.Points(dustGeo, dustMat); scene.add(dust);
   function updateDust(dt, t) {
     dustSeed.forEach((d, i) => {
@@ -188,8 +205,8 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   let noteClock = 0;
 
   const MODES = {
-    night: { hemi: 0.72, hemiSky: '#a9c4d2', hemiGround: '#4a3424', key: 1.35, keyColor: '#ffdfb8', fill: 0.3, windowGlow: 7, windowColor: '#8fb0ff', lamp: 22, bulb: 3, spot: 70, beam: 0.09, pool: 1, dust: 0.7, glow: 1, pendant: 13, side: 7, day: 0, exposure: 1.08, env: 0.3 },
-    light: { hemi: 1.7, hemiSky: '#e6f2ff', hemiGround: '#8c6d4c', key: 2.6, keyColor: '#fff4e2', fill: 0.6, windowGlow: 14, windowColor: '#f3f6ff', lamp: 0, bulb: 0.15, spot: 0, beam: 0, pool: 0, dust: 0, glow: 0, pendant: 0, side: 0, day: 1, exposure: 1.0, env: 0.55 },
+    night: { hemi: 0.72, hemiSky: '#a9c4d2', hemiGround: '#4a3424', key: 1.35, keyColor: '#ffdfb8', fill: 0.3, windowGlow: 7, windowColor: '#8fb0ff', lamp: 22, bulb: 3, spot: 70, beam: 0.09, pool: 1, dust: 0.7, glow: 1, pendant: 13, side: 7, fire: 13, day: 0, exposure: 1.08, env: 0.3 },
+    light: { hemi: 1.7, hemiSky: '#e6f2ff', hemiGround: '#8c6d4c', key: 2.6, keyColor: '#fff4e2', fill: 0.6, windowGlow: 14, windowColor: '#f3f6ff', lamp: 0, bulb: 0.15, spot: 0, beam: 0, pool: 0, dust: 0, glow: 0, pendant: 0, side: 0, fire: 4, day: 1, exposure: 1.0, env: 0.55 },
   };
   let mode = initialMode === 'light' ? 'light' : 'night';
   const live = { ...MODES[mode] };
@@ -246,6 +263,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   tag(academic.service, 'service');
   tag(frames.group, 'frame');
   lamp.hit.forEach((m) => { m.userData.kind = 'lamp'; pickables.push(m); });
+  windowPick.userData.kind = 'window'; pickables.push(windowPick);
   // the record sleeves swapped materials above, so point the records at the new ones
   crate.records.forEach((r) => { r.front = r.sleeve.material[4]; });
   piano.keys.forEach((k) => { k.mat = k.mesh.material; });
@@ -320,6 +338,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     if (state.current < 0) return;
     const paper = order[state.current];
     if (state.playingId === paper.id) { stopRecord(); return; }
+    A.audio();
     stopRecord(true);
     stopTune();
     state.playingId = paper.id;
@@ -339,15 +358,36 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     deck.armTarget = -0.5;
     listening.led.material.color.set('#7dffb0');
     clearTimeout(deck.timer);
-    deck.timer = setTimeout(() => {
-      deck.playBus = A.bus();
-      const t0 = A.now() + 0.05;
-      A.recordPhrase(paper, years).forEach((ev) => A.note(ev.midi, t0 + ev.t, { velocity: ev.velocity, length: ev.length, out: deck.playBus }));
-      deck.timer = setTimeout(() => stopRecord(), 7600);
+    const token = deck.token = (deck.token || 0) + 1;
+    deck.timer = setTimeout(async () => {
+      // Each record has its own piece (a Joplin rag, or in the holidays now and then a carol) in
+      // its own sound, or failing that a short phrase drawn from the paper itself. The grand and
+      // the score may still be loading the first time; wait a moment for them.
+      const pick = MUS.recordPick(order.findIndex((p) => p.id === paper.id), festive);
+      let take = null;
+      if (pick) {
+        try { [, take] = await Promise.all([A.ready(2.5), pick.piece.file.endsWith('.mp3') ? null : takeOf(pick.name)]); } catch (e) { take = null; }
+      }
+      if (token !== deck.token) return;
+      deck.playBus = A.bus({ vinyl: true });
+      const t0 = A.now() + 0.1;
+      let seconds = 7.6;
+      if (pick && pick.piece.file.endsWith('.mp3')) {
+        seconds = await A.playFile(new URL(`music/${pick.piece.file}`, import.meta.url), t0, deck.playBus).catch(() => 7.6);
+        caption(paper, MUS.credit(pick.piece));
+      } else if (take) {
+        A.playEvents(take.events, t0, deck.playBus, { voice: pick.voice });
+        seconds = take.duration;
+        caption(paper, `${MUS.credit(pick.piece)}, ${MUS.VOICES[pick.voice]}`);
+      } else {
+        A.recordPhrase(paper, years).forEach((ev) => A.note(ev.midi, t0 + ev.t, { velocity: ev.velocity, length: ev.length, out: deck.playBus }));
+      }
+      deck.timer = setTimeout(() => stopRecord(), seconds * 1000 + 400);
     }, reduceMotion ? 0 : 700);
   }
   function stopRecord(silent = false) {
     clearTimeout(deck.timer);
+    deck.token = (deck.token || 0) + 1;
     if (deck.playBus) { deck.playBus.stop(); deck.playBus = null; }
     deck.armTarget = 0.05;
     listening.led.material.color.set('#ff6b4a');
@@ -375,16 +415,78 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   let octave = 0;
   const tune = { playing: false, timers: [], bus: null };
   function stopTune() {
+    tune.token = (tune.token || 0) + 1;
     tune.timers.forEach(clearTimeout); tune.timers = [];
     if (tune.bus) { tune.bus.stop(); tune.bus = null; }
-    if (tune.playing) { tune.playing = false; panels.syncTune(false); hud.tune.forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.querySelector('span').textContent = 'Play my papers'; }); caption(null); }
+    if (tune.playing) { tune.playing = false; panels.syncTune(false); hud.tune.forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.querySelector('span').textContent = tuneLabel; }); caption(null); }
   }
-  function playTune() {
-    if (tune.playing) { stopTune(); return; }
+  const tuneLabel = 'Play my papers';
+
+  // Pieces come as MIDI files in assets/music (see music.js), read once and kept.
+  const scores = new Map();
+  function loadScore(name) {
+    if (!scores.has(name)) {
+      const url = new URL(`music/${MUS.PIECES[name].file}`, import.meta.url);
+      // a .txt holding the MIDI file in base64 works too, for hosts that will not serve .mid
+      const bytes = (r) => (url.pathname.endsWith('.txt') ? r.text().then((b) => Uint8Array.from(atob(b.trim()), (c) => c.charCodeAt(0)).buffer) : r.arrayBuffer());
+      scores.set(name, fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status} ${url}`); return bytes(r); }).then(parseMidi));
+      scores.get(name).catch(() => scores.delete(name));
+    }
+    return scores.get(name);
+  }
+  async function takeOf(name) {
+    const piece = MUS.PIECES[name];
+    if (piece.recorded) return recording(await loadScore(name));
+    const take = perform(await loadScore(name), { bpm: piece.bpm, seed: [...name].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) });
+    if ((piece.verses || 1) > 1) {
+      const gap = take.duration - 0.2;
+      const second = take.events.map((e) => ({ ...e, t: e.t + gap, velocity: e.velocity * (e.part === 'melody' ? 1.02 : 0.95) }));
+      return { events: [...take.events.map((e) => (e.length > gap - e.t ? { ...e, length: Math.max(0.1, gap - e.t - 0.05) } : e)), ...second], duration: take.duration + gap };
+    }
+    return take;
+  }
+
+  // The piano plays real pieces from the list in its panel, with the keys going down as it plays.
+  async function playPiece(index) {
+    const name = MUS.pianoSet(festive)[index] || MUS.pianoSet(festive)[0];
+    const piece = MUS.PIECES[name];
+    tune.piece = index;
+    const token = tune.token = (tune.token || 0) + 1;
+    caption(null, MUS.credit(piece));
+    let take;
+    try { [, take] = await Promise.all([A.ready(3), takeOf(name)]); } catch (e) { caption(null, 'That piece could not be loaded.'); stopTune(); return; }
+    if (token !== tune.token || !tune.playing) return;
+    tune.bus = A.bus({ level: piece.level || 1 });
+    const t0 = A.now() + 0.15;
+    A.playEvents(take.events, t0, tune.bus, {
+      onNote: (ev, when) => {
+        tune.timers.push(setTimeout(() => {
+          const melody = ev.part === 'melody';
+          press(ev.midi, Math.min(ev.length, 0.5) * 0.85, melody ? '#ffcf8a' : '#c98f4a');
+          if (melody && Math.random() < 0.35) emitNote(pianoTop, ['#ffcf8a', '#e4574c', '#7fd6a0'][Math.floor(Math.random() * 3)]);
+          wake(1);
+        }, Math.max(0, (when - A.now()) * 1000)));
+        if (tune.timers.length > 400) tune.timers.splice(0, 200);
+      },
+    });
+    const end = t0 + take.duration;
+    tune.timers.push(setTimeout(() => { tune.bus = null; stopTune(); }, (end + 0.5 - A.now()) * 1000));
+  }
+  // index: a piece in the panel's list, or 'papers' for the tune made of the papers
+  function playTune(index = 0) {
+    const same = tune.playing && tune.piece === index;
+    if (tune.playing) stopTune();
+    if (same) return;
     if (!A.audio()) return;
     stopRecord(true);
     if (view === 'home') go('piano');
-    tune.playing = true; panels.syncTune(true);
+    if (index !== 'papers') {
+      tune.playing = true; panels.syncTune(true, index);
+      hud.tune.forEach((b) => { b.setAttribute('aria-pressed', 'true'); b.querySelector('span').textContent = 'Stop'; });
+      playPiece(index);
+      return;
+    }
+    tune.playing = true; tune.piece = 'papers'; panels.syncTune(true, 'papers');
     hud.tune.forEach((b) => { b.setAttribute('aria-pressed', 'true'); b.querySelector('span').textContent = 'Stop'; });
     tune.bus = A.bus();
     const beat = 0.36, t0 = A.now() + 0.12;
@@ -497,8 +599,11 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     onStep: step,
     onPick: pickRecord,
     onPlay: playRecord,
-    onTune: playTune,
+    onTune: (i) => playTune(i),
+    pianoSet: () => MUS.pianoSet(festive).map((name) => MUS.PIECES[name]),
+    playingPiece: () => (tune.playing ? tune.piece : -1),
     tunePlaying: () => tune.playing,
+    festive: () => festive,
     onClose: () => go('home'),
     hasPaper: (id) => order.some((p) => p.id === id),
     onOpenPaper: (id) => openPaper(id),
@@ -516,32 +621,41 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   // ---------------------------------------------------------------- camera moves
   let view = 'home';
   let tween = null;
+  let windowNote = false;
   const offset = { x: 0, y: 0, tx: 0, ty: 0 };
   const homeFrame = { distance: 1.05, offsetX: 0, offsetY: 0 };
-  const homeTarget = new THREE.Vector3(...VIEWS.home.target);
-  const homeDirection = new THREE.Vector3(...VIEWS.home.pos).sub(homeTarget);
-  const homeDistance = homeDirection.length();
-  homeDirection.normalize();
-  const homeRight = new THREE.Vector3().crossVectors(camera.up, homeDirection).normalize();
-  const homeUp = new THREE.Vector3().crossVectors(homeDirection, homeRight);
-  const roomProfile = [];
-  let nearestRoomDepth = 0;
+  const homeName = () => (size.w < 900 ? 'homeNarrow' : 'home');
+  // Every vertex of the walls and floor, seen from one home view: x right, y down, and depth
+  // toward the camera, all relative to the view's target. Worked out once per view.
+  const profiles = {};
   room.group.updateWorldMatrix(true, true);
-  room.group.traverse((object) => {
-    const positions = object.isMesh && object.geometry?.getAttribute('position');
-    if (!positions) return;
-    const point = new THREE.Vector3();
-    for (let i = 0; i < positions.count; i++) {
-      point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).sub(homeTarget);
-      const depth = point.dot(homeDirection);
-      roomProfile.push([point.dot(homeRight), -point.dot(homeUp), depth]);
-      nearestRoomDepth = Math.max(nearestRoomDepth, depth);
-    }
-  });
-  function roomOnScreen(distance) {
-    const focal = size.h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  function profileFor(name) {
+    if (profiles[name]) return profiles[name];
+    const target = new THREE.Vector3(...VIEWS[name].target);
+    const dir = new THREE.Vector3(...VIEWS[name].pos).sub(target);
+    const dist = dir.length(); dir.normalize();
+    const right = new THREE.Vector3().crossVectors(camera.up, dir).normalize();
+    const up = new THREE.Vector3().crossVectors(dir, right);
+    const pts = []; let nearest = 0;
+    room.group.traverse((object) => {
+      const positions = object.isMesh && object.geometry?.getAttribute('position');
+      if (!positions) return;
+      const point = new THREE.Vector3();
+      for (let i = 0; i < positions.count; i++) {
+        point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).sub(target);
+        const depth = point.dot(dir);
+        pts.push([point.dot(right), -point.dot(up), depth]);
+        nearest = Math.max(nearest, depth);
+      }
+    });
+    return (profiles[name] = { dist, pts, nearest });
+  }
+  const homeDistance = profileFor('home').dist;
+  const nearestRoomDepth = profileFor('home').nearest;
+  function roomOnScreen(distance, name = 'home') {
+    const focal = size.h / (2 * Math.tan(THREE.MathUtils.degToRad(LENS / 2)));
     let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
-    for (const [x, y, depth] of roomProfile) {
+    for (const [x, y, depth] of profileFor(name).pts) {
       const scale = focal / (distance - depth);
       left = Math.min(left, x * scale); right = Math.max(right, x * scale);
       top = Math.min(top, y * scale); bottom = Math.max(bottom, y * scale);
@@ -556,7 +670,6 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       const bottom = Math.max(top + 180, Math.min(size.h - 24, (entrance?.top ?? hostRect.bottom - 76) - hostRect.top - 14));
       const width = Math.max(240, size.w - 48), height = bottom - top;
       // Fit the actual walls and floor, not the empty upper-front corners of their bounding box.
-      // Aim for a closer overview while keeping the whole silhouette clear of the page entrance.
       const aspect = Math.max(0.45, size.w / size.h);
       const originalScale = Math.pow(Math.max(1, 1.2 / aspect), 0.8) * 1.05;
       const wanted = homeDistance * originalScale / 1.18;
@@ -567,46 +680,138 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
         if (bounds.width > width || bounds.height > height) near = distance;
         else far = distance;
       }
-      const distance = Math.max(wanted, far * 1.01);
-      const bounds = roomOnScreen(distance);
+      const distance = Math.max(wanted, far * 1.01), bounds = roomOnScreen(distance);
       homeFrame.distance = distance / homeDistance;
       homeFrame.offsetX = (bounds.left + bounds.right) / 2;
       homeFrame.offsetY = size.h / 2 + (bounds.top + bounds.bottom) / 2 - (top + bottom) / 2;
-      camera.far = 120;
+      camera.far = FAR;
       return;
     }
-    homeFrame.offsetX = 0;
-    // Fit the room between the real header and navigation, including wrapped text.
-    // Using the horizontal and vertical frusta avoids a crop on tall phones.
+    // Phones: fit the outline between the name and the buttons at the foot of the room.
     const hostRect = host.getBoundingClientRect();
     const identity = hud.root.querySelector('.studio-id')?.getBoundingClientRect();
     const dock = hud.root.querySelector('.studio-dock')?.getBoundingClientRect();
-    const top = Math.max(24, (identity?.bottom ?? hostRect.top + 120) - hostRect.top + 18);
-    const bottom = Math.min(size.h - 24, (dock?.top ?? hostRect.bottom - 180) - hostRect.top - 18);
-    const frameHeight = Math.max(120, bottom - top);
-    const frameWidth = Math.max(120, size.w - 32);
-    const direction = new THREE.Vector3(...VIEWS.home.pos).sub(new THREE.Vector3(...VIEWS.home.target));
-    const originalDistance = direction.length();
-    direction.normalize();
-    const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
-    const up = new THREE.Vector3().crossVectors(direction, right);
-    const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const horizontal = tangent * frameWidth / size.h;
-    const vertical = tangent * frameHeight / size.h;
-    let distance = originalDistance;
-    for (const corner of roomCorners) {
-      const point = corner.clone().sub(roomCenter);
-      distance = Math.max(distance, point.dot(direction) + Math.max(Math.abs(point.dot(right)) / horizontal, Math.abs(point.dot(up)) / vertical));
+    const top = Math.max(24, (identity?.bottom ?? hostRect.top + 120) - hostRect.top + 14);
+    const bottom = Math.min(size.h - 24, (dock?.top ?? hostRect.bottom - 180) - hostRect.top - 14);
+    const frameHeight = Math.max(120, bottom - top), frameWidth = Math.max(120, size.w - 24);
+    const prof = profileFor('homeNarrow');
+    let near = prof.nearest + 1, far = prof.dist * 10;
+    for (let i = 0; i < 24; i++) {
+      const distance = (near + far) / 2, bounds = roomOnScreen(distance, 'homeNarrow');
+      if (bounds.width > frameWidth || bounds.height > frameHeight) near = distance; else far = distance;
     }
-    homeFrame.distance = distance * 1.04 / originalDistance;
-    homeFrame.offsetY = size.h / 2 - (top + bottom) / 2;
-    // The intro starts farther back than the overview; retain the whole room there too.
-    camera.far = Math.max(120, distance * 1.5 + roomBounds.getSize(new THREE.Vector3()).length());
+    const distance = far * 1.02, bounds = roomOnScreen(distance, 'homeNarrow');
+    homeFrame.distance = distance / prof.dist;
+    homeFrame.offsetX = (bounds.left + bounds.right) / 2;
+    homeFrame.offsetY = size.h / 2 + (bounds.top + bounds.bottom) / 2 - (top + bottom) / 2;
+    // The intro starts farther back than the overview; keep the whole room inside the far plane.
+    camera.far = Math.max(FAR, distance * 1.6 + 30);
   }
+  // The front view fills the screen: the camera stands in the room facing the window, as far
+  // back as it can while every edge of the picture still lands on a wall or the floor.
+  const FRONT = { x: 0.9, eye: 5.2, look: 1.2, fov: 36 };   // centred on the window, looking down over the piano
+  let homeMode = 'front';
+  const shell = []; room.group.traverse((o) => { if (o.isMesh) shell.push(o); });
+  const probeRay = new THREE.Raycaster(), probeCam = new THREE.PerspectiveCamera(FRONT.fov, 1, 0.1, 200);
+  let frontCache = null;
+  // Sideways in the front view: the camera slides along the room (drag, arrow keys, a sideways
+  // swipe, or two fingers on a phone), as far each way as the picture still lands on the room.
+  const frontPan = { goal: 0, now: 0, min: 0, max: 0 };
+  function frontFit() {
+    const key = `${size.w}x${size.h}`;
+    if (frontCache?.key !== key) {
+      probeCam.aspect = size.w / size.h; probeCam.updateProjectionMatrix();
+      const edges = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [-1, 0], [1, 0], [0, -1], [-0.5, 1], [0.5, 1], [-1, 0.5], [1, 0.5], [-0.5, -1], [0.5, -1]];
+      const covered = (x, z, ty) => {
+        probeCam.position.set(x, FRONT.eye, z); probeCam.lookAt(x, ty, -5); probeCam.updateMatrixWorld();
+        return edges.every(([ex, ey]) => { probeRay.setFromCamera({ x: ex * 0.99, y: ey * 0.99 }, probeCam); return probeRay.intersectObjects(shell, false).length > 0; });
+      };
+      let near = -2.5, far = 30;
+      for (let i = 0; i < 22; i++) { const z = (near + far) / 2; if (covered(FRONT.x, z, FRONT.look)) near = z; else far = z; }
+      const z0 = near - 0.2;
+      // Sliding right, the far end of the back wall comes into the corner of the picture, so the
+      // camera steps closer as it goes: like walking toward the fireplace. For each place along the
+      // room, the farthest-back spot that still shows only room.
+      // closer in, the eye drops a little, toward the fire and the stockings rather than the mirror
+      const zMin = 1.0, path = [];
+      const lookY = (z) => FRONT.look + Math.max(0, (z0 - z) / (z0 - zMin)) * 1.05;
+      for (let off = 0; off <= P.ROOM.x1 - 0.8 - FRONT.x + 1e-6; off += 0.35) {
+        const x = FRONT.x + off;
+        let z = z0;
+        if (!covered(x, z0, lookY(z0))) {
+          if (!covered(x, zMin, lookY(zMin))) break;
+          let lo = zMin, hi = z0;
+          for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (covered(x, m, lookY(m))) lo = m; else hi = m; }
+          z = lo - 0.1;
+        }
+        path.push({ off, z: Math.min(z0, z) });
+      }
+      // never step back out again further along, so the walk is smooth
+      for (let i = 1; i < path.length; i++) path[i].z = Math.min(path[i].z, path[i - 1].z);
+      // to the left the side wall closes the room, so the camera slides at its full distance
+      const reachLeft = () => {
+        const limit = FRONT.x - (P.ROOM.x0 + 1.4);
+        let lo = 0, hi = Math.max(0, limit);
+        if (covered(FRONT.x - hi, z0, FRONT.look)) return hi;
+        for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (covered(FRONT.x - m, z0, FRONT.look)) lo = m; else hi = m; }
+        return lo;
+      };
+      frontCache = { key, z0, path, lookY, min: -reachLeft(), max: path.length ? path[path.length - 1].off : 0 };
+      frontPan.min = frontCache.min; frontPan.max = frontCache.max;
+      frontPan.goal = THREE.MathUtils.clamp(frontPan.goal, frontPan.min, frontPan.max);
+      frontPan.now = THREE.MathUtils.clamp(frontPan.now, frontPan.min, frontPan.max);
+    }
+    const { z0, path, lookY } = frontCache, off = frontPan.now;
+    let z = z0;
+    if (off > 0 && path.length > 1) {
+      const i = Math.min(path.length - 2, Math.floor(off / 0.35)), t = Math.min(1, (off - path[i].off) / 0.35);
+      z = path[i].z + (path[i + 1].z - path[i].z) * t;
+    }
+    const x = FRONT.x + off;
+    return { pos: new THREE.Vector3(x, FRONT.eye, z), target: new THREE.Vector3(x, lookY(z), -5) };
+  }
+  const inFront = () => view === 'home' && homeMode === 'front';
+  function panFront(dx) {
+    frontPan.goal = THREE.MathUtils.clamp(frontPan.goal + dx, frontPan.min, frontPan.max);
+    wake(1);
+  }
+  // world units per screen pixel at the back wall, so a drag moves the room with the pointer
+  const panScale = () => { const d = Math.max(2, camera.position.z + 5); return (2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / size.h; };
+  const lensFor = (name) => {
+    if (name === 'home' && homeMode === 'front') return FRONT.fov;
+    // phones see a tall slice of the window from the same spot, rather than stepping back past the piano
+    if (name === 'window' && size.w < 700) return 64;
+    return VIEWS[name]?.fov || LENS;
+  };
+  function setHome(next) {
+    homeMode = next === 'overview' ? 'overview' : 'front';
+    hud.root.dataset.home = homeMode;
+    // the hint says what a drag does here: slide along the room in front, turn it in 3D
+    const front = homeMode === 'front';
+    const hm = hud.root.querySelector('.hint-mouse'), ht = hud.root.querySelector('.hint-touch');
+    if (hm) hm.textContent = front ? 'Drag sideways to move. The brass dots open things.' : 'Drag to look around. The brass dots open things.';
+    if (ht) ht.textContent = front ? 'Tap a place to step closer. Two fingers slide along the room.' : 'Tap a place to step closer. Two fingers turn the room.';
+    const b = hud.root.querySelector('[data-view-toggle]');
+    if (b) {
+      b.setAttribute('aria-pressed', String(homeMode === 'overview'));
+      b.querySelector('.vt-label').textContent = homeMode === 'overview' ? 'Front view' : 'Explore in 3D';
+      b.title = homeMode === 'overview' ? 'Face the window again' : 'See the whole room and turn it around';
+    }
+    go('home');
+  }
+
   function setLimits(name) {
-    const v = VIEWS[name];
-    const d = new THREE.Vector3(...v.pos).sub(new THREE.Vector3(...v.target));
-    const sph = new THREE.Spherical().setFromVector3(d);
+    const v = viewPos(name);
+    const sph = new THREE.Spherical().setFromVector3(v.pos.clone().sub(v.target));
+    // In the front view a drag slides the camera along the room instead of turning it, and the
+    // camera's height and tilt change as it goes, so nothing here should hold them.
+    const front = name === 'home' && homeMode === 'front';
+    controls.enableRotate = !front;
+    if (front) {
+      controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity;
+      controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
+      return;
+    }
     const span = name === 'home' ? 0.55 : 0.4;
     controls.minAzimuthAngle = sph.theta - span;
     controls.maxAzimuthAngle = sph.theta + span;
@@ -615,19 +820,21 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   }
   function fitDistance(v) {
     if (v === 'home') return homeFrame.distance;
+    if (v === 'window') return 1;
     // Close-ups retain their original framing and space for the side panel.
     const aspect = Math.max(0.45, size.w / size.h);
     return Math.pow(Math.max(1, 1.05 / aspect), 0.85);
   }
   function viewPos(name) {
-    const v = VIEWS[name];
-    const originalTarget = new THREE.Vector3(...v.target);
-    const target = name === 'home' && size.w < 900 ? roomCenter.clone() : originalTarget;
-    const pos = new THREE.Vector3(...v.pos).sub(originalTarget).multiplyScalar(fitDistance(name)).add(target);
+    if (name === 'home' && homeMode === 'front') return frontFit();
+    const v = VIEWS[name === 'home' ? homeName() : name];
+    const target = new THREE.Vector3(...v.target);
+    const pos = new THREE.Vector3(...v.pos).sub(target).multiplyScalar(fitDistance(name)).add(target);
     return { pos, target };
   }
   function go(name, opts = {}) {
     if (name === 'lamp') { setMode(mode === 'night' ? 'light' : 'night'); return; }
+    if (name === 'piano' || name === 'papers' || name === 'turntable') A.prefetchPiano();
     if (name === 'turntable') {
       if (state.current >= 0) { playRecord(); return; }
       name = 'papers';
@@ -637,11 +844,11 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     const dest = viewPos(name);
     view = name;
     const dur = reduceMotion ? 0 : (name === 'home' ? 1.1 : 1.25);
-    tween = { t: 0, start: performance.now(), dur, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), limits: name, ...dest };
+    tween = { t: 0, start: performance.now(), dur, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), fromFov: camera.fov, fov: lensFor(name), limits: name, ...dest };
     controls.enabled = false;
     controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity;
     controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
-    if (name === 'home') {
+    if (name === 'home' || name === 'window') {
       panels.close();
       state.pulled = false;
       layoutRecords();
@@ -652,28 +859,51 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       else { state.pulled = false; layoutRecords(); }
     }
     hud.root.dataset.view = name;
+    // a line under the view at the window, unless music is playing and its credit is showing
+    const quiet = !tune.playing && !state.playingId;
+    if (name === 'window' && quiet) { caption(null, festive ? 'Snow on the village. Click the window again to step back.' : 'The city from the studio. Click the window again to step back.'); windowNote = true; }
+    else if (windowNote && name !== 'window') { windowNote = false; if (quiet) caption(null); }
+    hud.root.dataset.home = homeMode;
     updateOffsetTarget();
     wake(dur + 0.5);
   }
   function moveCamera(name) {
     const dest = viewPos(name);
     const dur = reduceMotion ? 0 : 1.1;
-    tween = { t: 0, start: performance.now(), dur, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), limits: name, ...dest };
+    tween = { t: 0, start: performance.now(), dur, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), fromFov: camera.fov, fov: lensFor(name), limits: name, ...dest };
     controls.enabled = false;
     controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity;
     controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
   }
   function updateOffsetTarget() {
-    const open = view !== 'home';
+    const open = view !== 'home' && view !== 'window';   // the window view has no panel to make room for
     const wide = size.w >= 900;
-    offset.tx = open && wide ? Math.min(460, size.w * 0.36) / 2 : (!open ? homeFrame.offsetX : 0);
-    offset.ty = open && !wide ? size.h * 0.22 : (!open ? homeFrame.offsetY : 0);
+    const overview = view === 'home' && homeMode === 'overview';
+    offset.tx = open && wide ? Math.min(460, size.w * 0.36) / 2 : (overview ? homeFrame.offsetX : 0);
+    offset.ty = open && !wide ? size.h * 0.22 : (overview ? homeFrame.offsetY : 0);
   }
 
   // ---------------------------------------------------------------- input
   let down = null;
-  renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; A.audio(); });
+  const touches = new Map();
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), lastX: e.clientX };
+    if (e.pointerType === 'touch') touches.set(e.pointerId, e.clientX);
+    A.audio();
+  });
+  const dropTouch = (e) => touches.delete(e.pointerId);
+  renderer.domElement.addEventListener('pointercancel', dropTouch);
+  window.addEventListener('pointerup', dropTouch);
   renderer.domElement.addEventListener('pointermove', (e) => {
+    // sliding along the room in the front view: a mouse drag, or two fingers on a touch screen
+    if (inFront() && !tween && !intro) {
+      if (e.pointerType === 'touch') {
+        if (touches.has(e.pointerId) && touches.size >= 2) { panFront(-(e.clientX - touches.get(e.pointerId)) / touches.size * panScale()); }
+        if (touches.has(e.pointerId)) touches.set(e.pointerId, e.clientX);
+      } else if (down && e.buttons) {
+        panFront(-(e.clientX - down.lastX) * panScale()); down.lastX = e.clientX;
+      }
+    }
     if (e.pointerType === 'touch') return;
     const o = pick(e);
     const kind = o ? o.userData.kind : null;
@@ -699,8 +929,17 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       return;
     }
     if (kind === 'frame' && o.userData.paperId) { openPaper(o.userData.paperId); return; }
+    // at the window, a second click steps back into the room
+    if (kind === 'window' && view === 'window') { go('home'); return; }
     go(kind);
   });
+
+  // a sideways swipe on a trackpad slides the front view too; vertical scrolling stays the page's
+  renderer.domElement.addEventListener('wheel', (e) => {
+    if (!inFront() || tween || intro || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    panFront(e.deltaX * panScale() * 0.6);
+  }, { passive: false });
 
   const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
   const held = new Set();
@@ -710,6 +949,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     if (view === 'papers' && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) { e.preventDefault(); step(1); return; }
     if (view === 'papers' && (e.key === 'ArrowLeft' || e.key === 'ArrowUp')) { e.preventDefault(); step(-1); return; }
     if (view === 'papers' && e.key === 'Enter' && document.activeElement === document.body) { playRecord(); return; }
+    if (inFront() && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && document.activeElement === document.body) { e.preventDefault(); panFront(e.key === 'ArrowRight' ? 1.4 : -1.4); return; }
     const k = e.key.toLowerCase();
     if (k === 'z') { octave = Math.max(-1, octave - 1); return; }
     if (k === 'x') { octave = Math.min(1, octave + 1); return; }
@@ -722,7 +962,25 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   window.addEventListener('keyup', (e) => held.delete(e.key.toLowerCase()));
 
   hud.go.forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); go(b.dataset.go); }));
-  hud.tune.forEach((b) => b.addEventListener('click', () => playTune()));
+  const viewToggle = hud.root.querySelector('[data-view-toggle]');
+  viewToggle?.addEventListener('click', () => { hideTip(true); setHome(homeMode === 'front' ? 'overview' : 'front'); });
+  // The first time someone lands here, a note above the 3D button says what it does. It goes
+  // away on its own, at the first click anywhere, or for good once the button has been used.
+  const TIP_KEY = 'studio-3d-tip-v1';
+  let tipTimer = 0;
+  function hideTip(used) {
+    clearTimeout(tipTimer);
+    viewToggle?.classList.remove('is-tipping');
+    if (used) { try { localStorage.setItem(TIP_KEY, '1'); } catch (e) { /* private mode */ } }
+  }
+  function showTip() {
+    if (!viewToggle || viewToggle.hidden || homeMode !== 'front' || view !== 'home') return;
+    try { if (localStorage.getItem(TIP_KEY)) return; } catch (e) { /* private mode */ }
+    viewToggle.classList.add('is-tipping');
+    tipTimer = setTimeout(() => hideTip(false), 8000);
+    window.addEventListener('pointerdown', () => hideTip(false), { once: true });
+  }
+  hud.tune.forEach((b) => b.addEventListener('click', () => playTune(0)));
 
   // ---------------------------------------------------------------- frame loop
   const size = { w: 1, h: 1 };
@@ -740,7 +998,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       Object.assign(tween, viewPos(tween.limits || view), {
         start: now, dur: remaining, fromPos: camera.position.clone(), fromTarget: controls.target.clone(),
       });
-    } else { const d = viewPos(view); camera.position.copy(d.pos); controls.target.copy(d.target); }
+    } else { const d = viewPos(view); camera.position.copy(d.pos); controls.target.copy(d.target); camera.fov = lensFor(view); }
     camera.updateProjectionMatrix();
     wake(0.5);
   }
@@ -759,6 +1017,22 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   controls.addEventListener('change', () => wake(0.6));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(1); });
 
+  // the fire never burns the same way twice
+  function updateFire(t, dt = 0.016) {
+    fireside.update?.(dt);
+    const flicker = (phase) => 0.5 * Math.sin(t * 9.1 + phase) + 0.3 * Math.sin(t * 14.7 + phase * 1.3) + 0.2 * Math.sin(t * 23.3 + phase * 0.7);
+    fireside.flames.forEach((f) => {
+      const n = flicker(f.phase);
+      f.sprite.scale.set(f.w * (1 + 0.1 * Math.sin(t * 6 + f.phase)), f.h * (0.9 + 0.22 * n), 1);
+      f.sprite.material.opacity = 0.78 + 0.2 * n;
+      f.sprite.material.rotation = 0.06 * Math.sin(t * 5 + f.phase);
+    });
+    fireside.candles.forEach((c, i) => { c.scale.set(0.09, 0.17 * (1 + 0.1 * flicker(i * 2.1)), 1); });
+    fireside.light.intensity = live.fire * (0.88 + 0.14 * flicker(0.4));
+    fireside.glowMat.opacity = (0.22 + 0.3 * live.glow) * (0.9 + 0.1 * flicker(2.2));
+    if (fireside.emberMat) fireside.emberMat.emissiveIntensity = 2.1 + 0.5 * flicker(5.3);
+  }
+
   let clockStamp = -1;
   function updateClock() {
     const d = new Date(), stamp = d.getHours() * 60 + d.getMinutes();
@@ -770,10 +1044,13 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   updateClock();
 
   const v3 = new THREE.Vector3();
+  hud.root.dataset.home = homeMode;
+  camera.fov = lensFor('home');
   const startPos = viewPos('home');
   camera.position.copy(startPos.pos); controls.target.copy(startPos.target);
   setLimits('home');
   let intro = reduceMotion ? null : { start: performance.now(), dur: 2400 };
+  if (!intro) setTimeout(showTip, 1200);
   let glowLevel = {};
 
   function frame() {
@@ -785,17 +1062,27 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       intro.t = (performance.now() - intro.start) / intro.dur;
       const k = ease(Math.min(1, intro.t));
       const d = viewPos('home');
-      const from = d.pos.clone().sub(d.target).multiplyScalar(1.35).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.35).add(d.target);
-      from.y += 3;
+      // front view: rush in toward the window; 3D view: swing round and settle, as before
+      const from = homeMode === 'front'
+        ? d.pos.clone().add(new THREE.Vector3(0, 1.4, 11))
+        : d.pos.clone().sub(d.target).multiplyScalar(1.35).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.35).add(d.target).add(new THREE.Vector3(0, 3, 0));
       camera.position.lerpVectors(from, d.pos, k);
       controls.target.copy(d.target);
-      if (intro.t >= 1) intro = null;
+      if (intro.t >= 1) { intro = null; setTimeout(showTip, 600); }
     } else if (tween) {
       tween.t = tween.dur ? (performance.now() - tween.start) / (tween.dur * 1000) : 1;
       const k = ease(Math.min(1, tween.t));
       camera.position.lerpVectors(tween.fromPos, tween.pos, k);
       controls.target.lerpVectors(tween.fromTarget, tween.target, k);
+      if (tween.fov && camera.fov !== tween.fov) { camera.fov = tween.fromFov + (tween.fov - tween.fromFov) * k; camera.updateProjectionMatrix(); }
       if (tween.t >= 1) { const lim = tween.limits || view; tween = null; controls.enabled = true; setLimits(lim); }
+    }
+    if (inFront() && !tween && !intro && Math.abs(frontPan.goal - frontPan.now) > 1e-4) {
+      frontPan.now = damp(frontPan.now, frontPan.goal, 9, dt);
+      if (Math.abs(frontPan.goal - frontPan.now) < 1e-3) frontPan.now = frontPan.goal;
+      const d = viewPos('home');
+      camera.position.copy(d.pos); controls.target.copy(d.target);
+      renderer.shadowMap.needsUpdate = true;
     }
     controls.update();
     offset.x = damp(offset.x, offset.tx, 6, dt); offset.y = damp(offset.y, offset.ty, 6, dt);
@@ -862,6 +1149,9 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
 
     updateScreen(t, dt);
     updateClock();
+    updateFire(t, dt);
+    if (season) season.update(dt, t, live.glow);
+    if (outside) outside.update(dt, t, live.day, size.h * renderer.getPixelRatio());
 
     // labels
     const showLabels = view === 'home' && !intro && size.w >= 700;
@@ -887,11 +1177,23 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   renderer.shadowMap.needsUpdate = true;
   wake(3);
 
-  return {
+  const api = {
     setMode: (m) => setMode(m, true),
+    setHome,
     go,
     renderer,
   };
+  // ?debug in the address adds studio.look([x,y,z], [x,y,z], fov) for checking corners up close.
+  if (new URLSearchParams(location.search).has('debug')) {
+    api.scene = scene; api.camera = camera; api.pan = frontPan;
+    api.look = (pos, target, fov = LENS) => {
+      intro = null; tween = null; controls.enabled = true;
+      controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity; controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
+      camera.position.set(...pos); controls.target.set(...target); camera.fov = fov; camera.updateProjectionMatrix();
+      renderer.shadowMap.needsUpdate = true; wake(2);
+    };
+  }
+  return api;
 }
 
 function escapeHtml(s) {

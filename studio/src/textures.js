@@ -284,6 +284,37 @@ export function caneTexture() {
   return toTexture(c, { repeat: [1, 1] });
 }
 
+// One tongue of flame, for the fireplace and the candles.
+export function flameTexture() {
+  const W = 128, H = 192, c = makeCanvas(W, H), g = c.getContext('2d');
+  const tongue = (scale, fill) => {
+    g.save(); g.translate(W / 2, H - 8); g.scale(scale, scale);
+    g.beginPath(); g.moveTo(0, 0);
+    g.bezierCurveTo(-58, -8, -52, -74, -16, -112); g.bezierCurveTo(-10, -132, -4, -150, 2, -172);
+    g.bezierCurveTo(8, -140, 30, -120, 40, -86); g.bezierCurveTo(54, -42, 44, -6, 0, 0);
+    g.closePath(); g.fillStyle = fill; g.fill(); g.restore();
+  };
+  g.filter = 'blur(5px)';
+  tongue(1, 'rgba(255,96,24,.85)'); tongue(0.74, 'rgba(255,170,48,.95)'); tongue(0.46, 'rgba(255,238,170,1)');
+  g.filter = 'none';
+  return toTexture(c);
+}
+
+// A cream wool rug with a hand-drawn lattice, for the fireside.
+export function woolRugTexture() {
+  const W = 1024, H = 768, c = makeCanvas(W, H), g = c.getContext('2d'), r = rng(88);
+  g.fillStyle = '#e8e0cf'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 26000; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(120,100,70,.07)'; g.fillRect(r() * W, r() * H, 3, 2); }
+  g.strokeStyle = 'rgba(58,44,34,.78)'; g.lineWidth = 7; g.lineCap = 'round'; g.lineJoin = 'round';
+  const cols = 4, rows = 3, cw = (W - 120) / cols, ch = (H - 120) / rows;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const x = 60 + (i + 0.5) * cw, y = 60 + (j + 0.5) * ch, jit = () => (r() - 0.5) * 14;
+    g.beginPath(); g.moveTo(x - cw / 2 + jit(), y + jit()); g.lineTo(x + jit(), y - ch / 2 + jit()); g.lineTo(x + cw / 2 + jit(), y + jit()); g.lineTo(x + jit(), y + ch / 2 + jit()); g.closePath(); g.stroke();
+  }
+  g.lineWidth = 5; g.strokeRect(34, 34, W - 68, H - 68);
+  return toTexture(c, { anisotropy: 8 });
+}
+
 // A soft round falloff, used for lamp halos.
 export function glowTexture() {
   const S = 256, c = makeCanvas(S, S), g = c.getContext('2d');
@@ -631,4 +662,145 @@ export function frameMatTexture(image, caption) {
   g.fillStyle = '#1b1b1b'; g.font = `600 30px ${SERIF}`; g.textAlign = 'center';
   g.fillText(caption, W / 2, H - 50);
   return toTexture(c);
+}
+
+// ------------------------------------------------------------------ finer finishes
+
+// Wood grain, drawn pale so the material colour tints it: long streaks that wander a little,
+// darker late-wood bands and fine pores.
+export function woodTexture(seed = 7, { streaks = 70, contrast = 0.28 } = {}) {
+  const W = 512, H = 512, c = makeCanvas(W, H), g = c.getContext('2d'), r = rng(seed);
+  g.fillStyle = '#ececec'; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < streaks; k++) {
+    const y0 = r() * H, amp = 2 + r() * 9, freq = 0.004 + r() * 0.01, phase = r() * 6.28;
+    const dark = 0.55 + r() * 0.4, width = 0.6 + r() * (r() < 0.2 ? 6 : 2.2);
+    g.strokeStyle = `rgba(${Math.round(120 * dark)},${Math.round(110 * dark)},${Math.round(100 * dark)},${(contrast * (0.4 + r() * 0.6)).toFixed(3)})`;
+    g.lineWidth = width;
+    g.beginPath();
+    for (let x = -10; x <= W + 10; x += 8) {
+      const y = y0 + Math.sin(x * freq + phase) * amp + Math.sin(x * freq * 3.1 + phase * 2) * amp * 0.25;
+      x < 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+    }
+    g.stroke();
+    // wrap so the texture tiles top to bottom
+    g.save(); g.translate(0, y0 > H / 2 ? -H : H); g.stroke(); g.restore();
+  }
+  const img = g.getImageData(0, 0, W, H), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (r() - 0.5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(img, 0, 0);
+  return toTexture(c, { repeat: [1, 1] });
+}
+
+// Speaker cloth: a fine basket weave.
+export function grilleClothTexture() {
+  const W = 256, H = 256, c = makeCanvas(W, H), g = c.getContext('2d'), r = rng(31);
+  g.fillStyle = '#2a2622'; g.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) {
+    const v = 36 + r() * 16 + (((x + y) / 4) % 2 ? 8 : 0);
+    g.fillStyle = `rgb(${v + 6},${v + 2},${v - 2})`; g.fillRect(x, y, 3, 3);
+  }
+  return toTexture(c, { repeat: [6, 9] });
+}
+
+// The maker's name in gold on the fallboard.
+export function nameplateTexture(name) {
+  const W = 1024, H = 160, c = makeCanvas(W, H), g = c.getContext('2d');
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `italic 400 104px ${SERIF}`;
+  const grad = g.createLinearGradient(0, 30, 0, 130);
+  grad.addColorStop(0, '#f6dc9a'); grad.addColorStop(0.5, '#c99a45'); grad.addColorStop(1, '#8c6526');
+  g.fillStyle = grad; g.fillText(name, W / 2, H / 2 + 4);
+  g.font = `500 22px ${SANS}`; g.fillStyle = 'rgba(214,176,96,0.85)';
+  return toTexture(c);
+}
+
+// Inside the grand: the gold iron plate with its openings, the spruce soundboard and bridge
+// showing through, tuning pins, felt dampers, copper-wound bass strings and steel trebles.
+// Drawn in the plate's own coordinates: x 0..4.1 along the strings, z 0..3.05 across them.
+export function pianoInteriorTexture(world) {
+  const W = 1640, H = 1220, sx = W / 4.1, sz = H / 3.05;
+  const c = makeCanvas(W, H), g = c.getContext('2d'), r = rng(88);
+  const P = (x, z) => [x * sx, z * sz];
+  // soundboard
+  g.fillStyle = '#b4844c'; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 140; k++) {
+    const y = r() * H; g.strokeStyle = `rgba(150,105,55,${(0.06 + r() * 0.12).toFixed(3)})`; g.lineWidth = 1 + r() * 3;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(W, y + (r() - 0.5) * 30); g.stroke();
+  }
+  // string geometry from the world layout, in plate coordinates
+  // 88 notes: one copper string each in the low bass, two higher up, three steel from the tenor on
+  const strings = [];
+  for (let i = 0; i < 88; i++) {
+    const t = i / 87, count = i < 10 ? 1 : i < 26 ? 2 : 3;
+    for (let k = 0; k < count; k++) {
+      const zw = 0.32 + t * 2.35 + (k - (count - 1) / 2) * 0.0055, xEnd = 3.6 - t * t * 1.75 - t * 0.3;
+      strings.push({ t, note: i, bass: i < 20, a: world(0.75, zw), b: world(xEnd, zw * 0.92 + 0.05) });
+    }
+  }
+  const N = strings.length;
+  // the bridge on the soundboard, under the strings
+  g.strokeStyle = '#7a4a26'; g.lineWidth = 16; g.lineCap = 'round';
+  g.beginPath(); strings.forEach((s, i) => { const x = s.a[0] + (s.b[0] - s.a[0]) * 0.86, z = s.a[1] + (s.b[1] - s.a[1]) * 0.86; const [px, pz] = P(x, z); i ? g.lineTo(px, pz) : g.moveTo(px, pz); }); g.stroke();
+  // the plate: gold everywhere, then openings cut over the soundboard
+  const gold = g.createLinearGradient(0, 0, W, H);
+  gold.addColorStop(0, '#d2a24c'); gold.addColorStop(0.45, '#b4842f'); gold.addColorStop(1, '#8f6522');
+  const openings = [[0.12, 0.86], [0.98, 1.62], [1.74, 2.32]].map(([z0, z1]) => {
+    const pts = [];
+    for (let k = 0; k <= 12; k++) pts.push(P(1.05, z0 + (z1 - z0) * (k / 12)));
+    for (let k = 12; k >= 0; k--) {
+      const z = z0 + (z1 - z0) * (k / 12);
+      const s = strings.reduce((best, st) => (Math.abs(st.a[1] - z) < Math.abs(best.a[1] - z) ? st : best), strings[0]);
+      pts.push(P(Math.max(1.3, s.b[0] - 0.34), z));
+    }
+    const hole = new Path2D(); pts.forEach(([x, y], i) => (i ? hole.lineTo(x, y) : hole.moveTo(x, y))); hole.closePath();
+    return hole;
+  });
+  const plate = new Path2D(); plate.rect(0, 0, W, H);
+  openings.forEach((h) => plate.addPath(h));
+  g.fillStyle = gold; g.fill(plate, 'evenodd');
+  // soft rounded rims round the openings
+  g.lineJoin = 'round';
+  openings.forEach((h) => {
+    g.strokeStyle = 'rgba(90,62,20,0.55)'; g.lineWidth = 10; g.stroke(h);
+    g.strokeStyle = 'rgba(255,232,170,0.5)'; g.lineWidth = 3; g.save(); g.translate(-3, -3); g.stroke(h); g.restore();
+  });
+  // hammered finish on the gold
+  for (let k = 0; k < 9000; k++) { const x = r() * W, y = r() * H; g.fillStyle = `rgba(${r() < 0.5 ? '255,240,200' : '90,60,20'},${(0.05 + r() * 0.07).toFixed(3)})`; g.fillRect(x, y, 2, 2); }
+  // bolts on the struts
+  [[1.0, 0.92], [1.6, 0.94], [2.2, 0.9], [1.0, 1.68], [1.5, 1.7], [0.95, 2.4], [1.2, 2.42], [2.7, 0.5], [2.1, 1.3]].forEach(([x, z]) => {
+    const [px, pz] = P(x, z); g.fillStyle = '#6d5020'; g.beginPath(); g.arc(px, pz, 11, 0, 7); g.fill();
+    g.fillStyle = '#f2d590'; g.beginPath(); g.arc(px - 2, pz - 2, 6, 0, 7); g.fill();
+  });
+  // the maker's name cast into the plate
+  g.save(); const [nx, nz] = P(2.35, 0.55); g.translate(nx, nz); g.rotate(-0.08);
+  g.font = `italic 400 64px ${SERIF}`; g.textAlign = 'center'; g.fillStyle = 'rgba(110,78,26,0.75)'; g.fillText('Chanson', 2, 3);
+  g.fillStyle = 'rgba(255,234,180,0.6)'; g.fillText('Chanson', 0, 0); g.restore();
+  // tuning pins in the pinblock
+  strings.forEach((s, i) => {
+    const [px, pz] = P(0.34 + (i % 3) * 0.075, s.a[1]);
+    g.fillStyle = '#5a5b5e'; g.beginPath(); g.arc(px + 1.5, pz + 1.5, 3.6, 0, 7); g.fill();
+    g.fillStyle = '#dfe2e6'; g.beginPath(); g.arc(px, pz, 2.9, 0, 7); g.fill();
+  });
+  // felt dampers over all but the top strings
+  strings.forEach((s, i) => {
+    if (s.note > 70 || (i && strings[i - 1].note === s.note)) return;
+    const [px, pz] = P(s.a[0] + 0.1, s.a[1]);
+    g.fillStyle = '#18181a'; g.fillRect(px, pz - 4, 34, 11);
+    g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(px, pz - 4, 34, 2);
+  });
+  // the strings: copper-wound in the bass, bright steel above
+  strings.forEach((s) => {
+    const [ax, az] = P(...s.a), [bx, bz] = P(...s.b), bass = s.bass;
+    g.lineCap = 'butt';
+    g.strokeStyle = 'rgba(30,20,8,0.4)'; g.lineWidth = bass ? 4.6 : 2;
+    g.beginPath(); g.moveTo(ax + 1.5, az + 2); g.lineTo(bx + 1.5, bz + 2); g.stroke();
+    g.strokeStyle = bass ? '#cf7d3e' : '#e4e2dc'; g.lineWidth = bass ? 3.4 : 1.2;
+    g.beginPath(); g.moveTo(ax, az); g.lineTo(bx, bz); g.stroke();
+    if (bass) { g.strokeStyle = 'rgba(255,214,160,0.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(ax, az - 0.8); g.lineTo(bx, bz - 0.8); g.stroke(); }
+    // hitch pin
+    g.fillStyle = '#e9e4d6'; g.beginPath(); g.arc(bx, bz, 2.6, 0, 7); g.fill();
+  });
+  const t = toTexture(c, { anisotropy: 8 });
+  t.repeat.set(1 / 4.1, 1 / 3.05); t.offset.set(0, 1);
+  return t;
 }
