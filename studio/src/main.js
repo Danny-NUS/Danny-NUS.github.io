@@ -75,7 +75,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   controls.enableZoom = false;
   controls.rotateSpeed = 0.5;
   if (coarse) {
-    // one finger scrolls the page; two fingers turn the room
+    // two fingers turn the room; what one finger does depends on the view (syncTouch, below)
     controls.touches.ONE = null;
     controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
   }
@@ -829,7 +829,13 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   // The front view fills the screen: the camera stands in the room facing the window, as far
   // back as it can while every edge of the picture still lands on a wall or the floor.
   const FRONT = { x: 0.9, eye: 5.2, look: 1.2, fov: 36 };   // centred on the window, looking down over the piano
-  let homeMode = 'front';
+  // A phone held upright cannot show the whole front view, so it opens on the 3D view of the
+  // whole room instead; on its side (or anywhere wider) it opens facing the window. Until the
+  // visitor picks one with the button, turning the phone switches between the two.
+  const uprightPhoneMQ = matchMedia('(orientation: portrait) and (max-width: 600px)');
+  const homeFor = () => (uprightPhoneMQ.matches ? 'overview' : 'front');
+  let homeMode = homeFor();
+  let homeChosen = false;
   const shell = []; room.group.traverse((o) => { if (o.isMesh) shell.push(o); });
   const probeRay = new THREE.Raycaster(), probeCam = new THREE.PerspectiveCamera(FRONT.fov, 1, 0.1, 200);
   let frontCache = null;
@@ -914,19 +920,22 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   };
   function setHome(next) {
     homeMode = next === 'overview' ? 'overview' : 'front';
+    homeLabels();
+    go('home');
+  }
+  function homeLabels() {
     hud.root.dataset.home = homeMode;
     // the hint says what a drag does here: slide along the room in front, turn it in 3D
     const front = homeMode === 'front';
     const hm = hud.root.querySelector('.hint-mouse'), ht = hud.root.querySelector('.hint-touch');
     if (hm) hm.textContent = front ? 'Drag sideways to move. The brass dots open things.' : 'Drag to look around. The brass dots open things.';
-    if (ht) ht.textContent = front ? 'Swipe sideways to walk along the room. Tap a place to step closer.' : 'Tap a place to step closer. Two fingers turn the room.';
+    if (ht) ht.textContent = front ? 'Swipe sideways to walk along the room. Tap a place to step closer.' : 'Swipe sideways to turn the room. Tap a place to step closer.';
     const b = hud.root.querySelector('[data-view-toggle]');
     if (b) {
       b.setAttribute('aria-pressed', String(homeMode === 'overview'));
       b.querySelector('.vt-label').textContent = homeMode === 'overview' ? 'Front view' : 'Explore in 3D';
       b.title = homeMode === 'overview' ? 'Face the window again' : 'See the whole room and turn it around';
     }
-    go('home');
   }
 
   function setLimits(name) {
@@ -1108,7 +1117,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
 
   hud.go.forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); go(b.dataset.go); }));
   const viewToggle = hud.root.querySelector('[data-view-toggle]');
-  viewToggle?.addEventListener('click', () => { hideTip(true); setHome(homeMode === 'front' ? 'overview' : 'front'); });
+  viewToggle?.addEventListener('click', () => { hideTip(true); homeChosen = true; setHome(homeMode === 'front' ? 'overview' : 'front'); });
   // The first time someone lands here, a note above the 3D button says what it does. It goes
   // away on its own, at the first click anywhere, or for good once the button has been used.
   const TIP_KEY = 'studio-3d-tip-v1';
@@ -1131,9 +1140,12 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   // ---------------------------------------------------------------- walking the front view on a phone
   // On a touch screen a sideways swipe walks along the room and an upward one scrolls the page,
   // so the canvas lets the browser have vertical pans only. Elsewhere two fingers turn the room.
+  // In the 3D view a sideways swipe turns the room the same way.
   function syncTouch() {
     if (!coarse) return;
-    renderer.domElement.style.touchAction = view === 'home' && homeMode === 'front' ? 'pan-y' : 'none';
+    const home = view === 'home';
+    renderer.domElement.style.touchAction = home ? 'pan-y' : 'none';
+    controls.touches.ONE = home && homeMode === 'overview' ? THREE.TOUCH.ROTATE : null;
   }
   syncTouch();
   // Two glass arrows at the sides of the front view step along the room: always there on a touch
@@ -1162,16 +1174,19 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     stepL.disabled = atL; stepR.disabled = atR;
   }
 
-  // A phone held upright sees only part of the front view, so the first time, a note in the room
-  // says to turn it sideways. Where the browser can do it (full screen, then landscape), the note
-  // is a button that does. It goes after a few seconds, at the first touch, or once the phone turns.
+  // Turning the phone sideways shows the whole room facing the window. A web page cannot turn the
+  // phone itself: where the browser allows it (Android: full screen, then landscape) a tap does it;
+  // on an iPhone, where Safari has no orientation lock, a note says to turn the phone. A button by
+  // the day/night switch offers this whenever the phone is upright, and the first time the note
+  // also shows by itself for a few seconds (gone at the first touch, or once the phone turns).
   const TURN_KEY = 'studio-turn-tip-v1';
   const canTurn = !!(document.fullscreenEnabled && hud.root.requestFullscreen && window.screen.orientation?.lock);
-  const uprightMQ = matchMedia('(orientation: portrait) and (max-width: 600px)');
+  const uprightMQ = uprightPhoneMQ;
   const turnTip = document.createElement('button');
   turnTip.type = 'button'; turnTip.className = 'turn-tip'; turnTip.hidden = true;
   turnTip.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect class="tt-phone" x="11" y="5" width="10" height="18" rx="2.2"/><path class="tt-arc" d="M7 22.5a10.5 10.5 0 0 0 14.8 3.9M23.6 24.1l-1.8 2.3 2.8.6"/></svg>'
-    + `<span>${canTurn ? 'See the whole room sideways' : 'Turn your phone sideways to see the whole room'}</span>`;
+    + (canTurn ? '<span><b>See the whole room sideways</b><small>Tap to turn the screen</small></span>'
+      : '<span><b>Turn your phone sideways</b><small>to face the whole room. If the screen stays upright, switch off rotation lock.</small></span>');
   steps.after(turnTip);
   let turnTimer = 0, afterTurn = null;
   const seenTurn = () => { try { return !!localStorage.getItem(TURN_KEY); } catch (e) { return false; } };
@@ -1183,23 +1198,40 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     setTimeout(() => { turnTip.hidden = true; }, 350);
     const next = afterTurn; afterTurn = null; next?.();
   }
-  function showTurn(next) {
-    if (!coarse || !uprightMQ.matches || !inFront() || seenTurn()) return false;
+  function showTurn(next, force = false) {
+    if (!coarse || !uprightMQ.matches || view !== 'home' || (!force && seenTurn())) return false;
     afterTurn = next;
     turnTip.hidden = false;
     requestAnimationFrame(() => turnTip.classList.add('is-on'));
-    turnTimer = setTimeout(() => hideTurn(true), 7000);
-    window.addEventListener('pointerdown', (e) => { if (!turnTip.contains(e.target)) hideTurn(true); }, { once: true, capture: true });
+    clearTimeout(turnTimer);
+    turnTimer = setTimeout(() => hideTurn(true), force ? 6000 : 7000);
+    // the touch that opened it is still under way: wait for the next one before closing
+    setTimeout(() => window.addEventListener('pointerdown', (e) => { if (!turnTip.contains(e.target)) hideTurn(true); }, { once: true, capture: true }), 50);
     return true;
   }
-  turnTip.addEventListener('click', () => {
-    hideTurn(true);
-    if (!canTurn) return;
+  function goSideways() {
     hud.root.requestFullscreen({ navigationUI: 'hide' })
       .then(() => window.screen.orientation.lock('landscape'))
       .catch(() => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); });
+  }
+  turnTip.addEventListener('click', () => { hideTurn(true); if (canTurn) goSideways(); });
+  const turnBtn = document.createElement('button');
+  turnBtn.type = 'button'; turnBtn.className = 'turn-btn';
+  turnBtn.setAttribute('aria-label', 'See the whole room sideways'); turnBtn.title = 'See the whole room sideways';
+  turnBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3.5" width="7" height="12" rx="1.6"/><path d="M4 17.5a8 8 0 0 0 11.5 3M16.6 19.2l-1.1 1.5 1.9.3"/></svg>';
+  hud.root.querySelector('.studio-tools .mode-toggle')?.before(turnBtn);
+  turnBtn.addEventListener('click', () => { if (canTurn) goSideways(); else if (turnTip.hidden) showTurn(null, true); else hideTurn(true); });
+  uprightMQ.addEventListener('change', () => {
+    if (!uprightMQ.matches) hideTurn(true);
+    // until the visitor has picked a view, upright opens the whole room and sideways faces the window
+    setTimeout(() => {
+      if (homeChosen) return;
+      const want = homeFor();
+      if (want === homeMode) return;
+      if (view === 'home' && !intro) setHome(want);
+      else { homeMode = want; homeLabels(); }
+    }, 150);
   });
-  uprightMQ.addEventListener('change', () => { if (!uprightMQ.matches) hideTurn(true); });
   // In full screen a button by the others leads back out (as does the phone's back gesture).
   const fsExit = document.createElement('button');
   fsExit.type = 'button'; fsExit.className = 'fs-exit'; fsExit.hidden = true;
@@ -1284,7 +1316,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   updateClock();
 
   const v3 = new THREE.Vector3();
-  hud.root.dataset.home = homeMode;
+  homeLabels();
   camera.fov = lensFor('home');
   const startPos = viewPos('home');
   camera.position.copy(startPos.pos); controls.target.copy(startPos.target);

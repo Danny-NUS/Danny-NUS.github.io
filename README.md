@@ -36,19 +36,25 @@ Each of the nine places carries a brass dot; its name appears on hover or keyboa
 stays visible on touch screens. Esc steps back to the overview. Arrow keys flip records while
 the crate is open. Sound only starts after a click or key press.
 
-**Phones.** Held upright, a phone gets place buttons in two rows under the room; a sideways swipe
-walks along the room, an upward swipe scrolls the page, and in the 3D overview two fingers turn
-the room. The first time, a note in the room says to turn the phone sideways to see all of it
-(where the browser allows, as on Android, the note is a button that goes full screen in
-landscape; a button by the day/night switch leads back out). Turned sideways, or in any window
+**Phones.** A web page cannot turn a phone sideways by itself (Safari on the iPhone has no
+orientation lock at all; Android allows one only in full screen, after a tap), so the studio
+adapts to how the phone is held. Held upright, a phone cannot show the whole front view, so it
+opens on the 3D view of the whole room, with place buttons in two rows under it; a sideways swipe
+turns the room, an upward swipe scrolls the page, and "Front view" faces the window, where a
+sideways swipe walks along the room (the walk ends at the fireplace and the tree, before the last
+stretch where the camera would have to lunge forward). A button by the day/night switch offers
+the sideways view: on Android it goes full screen in landscape (a button next to it leads back
+out); on an iPhone it shows a note to turn the phone, and to switch off rotation lock if the screen
+stays upright. The first time, that note also shows by itself for a few seconds. Until the visitor
+picks a view with the button, turning the phone switches between the two: upright shows the whole
+room, sideways faces the window. Turned sideways, or in any window
 under 520px tall and wider than it is tall, the studio has its own layout: the room fills the
 screen, the name shrinks to one line with its two links, the brass dots replace the place
 buttons, "Read the full page" and "Explore in 3D" sit small at the foot, and a panel opens down
 the right side with the room moving left to make space, as on a computer. Held upright, a panel
 opens as a sheet from the bottom and the close-up shows in the strip above it: the camera stays
 where it stands on a computer and the lens widens, rather than stepping back out through the walls.
-On an upright phone the walk ends at the fireplace and the tree, before the last stretch where the
-camera would have to lunge forward. The
+The
 mobile overview fits the room between the name and those controls. The desktop overview fits a larger room silhouette into the available screen. Without WebGL or without
 JavaScript the room collapses and the regular page is the homepage.
 
