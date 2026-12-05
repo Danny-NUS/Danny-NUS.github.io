@@ -58,6 +58,11 @@ The
 mobile overview fits the room between the name and those controls. The desktop overview fits a larger room silhouette into the available screen. Without WebGL or without
 JavaScript the room collapses and the regular page is the homepage.
 
+**Automatic rotation.** The 3D overview slowly sweeps from side to side on phones and computers,
+keeping the open side of the room visible. Dragging takes over immediately; the sweep resumes
+four seconds after release. The pause button stops it until resumed. Front view and close-ups
+stay still, and reduced-motion preferences leave automatic rotation off by default.
+
 The grand has a full 88-key keyboard, its maker's name on the fallboard, a lyre with three
 brass pedals, and under the lid a gold plate with copper-wound bass strings, steel trebles,
 tuning pins and dampers (drawn by `pianoInteriorTexture()` in `textures.js`). On the music desk is

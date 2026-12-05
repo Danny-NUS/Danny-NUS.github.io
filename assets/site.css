@@ -534,6 +534,30 @@ html:not(.js) .studio { height: 0; min-height: 0; }
 
 .studio-ctas { grid-column: 2; display: flex; align-items: center; gap: 12px; }
 .studio-ctas > * { flex: none; }
+.orbit-toggle {
+  grid-column: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 11px;
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  background: var(--glass);
+  color: var(--muted);
+  font: 500 12px var(--sans);
+  cursor: pointer;
+}
+.orbit-toggle:hover { color: var(--brass); border-color: var(--brass); }
+.orbit-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.orbit-toggle[aria-pressed="true"] .orbit-play,
+.orbit-toggle[aria-pressed="false"] .orbit-pause,
+.orbit-toggle[hidden] { display: none; }
+@media (max-width: 899px) {
+  .orbit-toggle { grid-column: 1; grid-row: 2; justify-self: center; }
+  .studio[data-home="overview"] .studio-hint { display: none; }
+}
 /* Front view or the whole room in 3D: a second button beside "Read the full page" */
 .view-toggle {
   position: relative;
@@ -921,6 +945,7 @@ html:not(.js) .studio { height: 0; min-height: 0; }
   .studio-dock { left: 12px; right: 12px; bottom: 10px; gap: 8px; }
   .studio.is-live .studio-places, .studio-hint { display: none; }
   .studio-actions { grid-template-columns: 1fr; justify-items: center; gap: 8px; }
+  .orbit-toggle { grid-column: 1; grid-row: 2; justify-self: center; }
   .studio-ctas { grid-column: 1; grid-row: 1; gap: 8px; }
   .studio-enter { height: 40px; padding: 0 16px 0 20px; gap: 10px; font-size: 14px; }
   .view-toggle { height: 40px; padding: 0 16px 0 13px; font-size: 14px; }

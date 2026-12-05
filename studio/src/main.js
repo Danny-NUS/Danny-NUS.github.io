@@ -10,6 +10,7 @@ import * as MUS from './music.js';
 import { parseMidi, performance as perform, recording } from './midi.js';
 import { Panels, KEYMAP } from './panels.js';
 import { createMusic, remembersOff as musicOff, COMPOSER } from './bgm.js';
+import { createRoomOrbit, ORBIT_SWEEP } from './orbit.js';
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -74,6 +75,9 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
   controls.enablePan = false;
   controls.enableZoom = false;
   controls.rotateSpeed = 0.5;
+  const roomOrbit = createRoomOrbit(controls, { reducedMotion: reduceMotion });
+  controls.addEventListener('start', () => roomOrbit.interact(true, performance.now() / 1000));
+  controls.addEventListener('end', () => roomOrbit.interact(false, performance.now() / 1000));
   if (coarse) {
     // two fingers turn the room; what one finger does depends on the view (syncTouch, below)
     controls.touches.ONE = null;
@@ -753,8 +757,12 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
     const target = new THREE.Vector3(...VIEWS[name].target);
     const dir = new THREE.Vector3(...VIEWS[name].pos).sub(target);
     const dist = dir.length(); dir.normalize();
-    const right = new THREE.Vector3().crossVectors(camera.up, dir).normalize();
-    const up = new THREE.Vector3().crossVectors(dir, right);
+    // Fit the full automatic sweep so the walls stay inside a narrow phone screen as it turns.
+    const angles = [-1, -0.5, 0, 0.5, 1].map((step) => {
+      const facing = dir.clone().applyAxisAngle(camera.up, step * ORBIT_SWEEP);
+      const right = new THREE.Vector3().crossVectors(camera.up, facing).normalize();
+      return { facing, right, up: new THREE.Vector3().crossVectors(facing, right) };
+    });
     const pts = []; let nearest = 0;
     room.group.traverse((object) => {
       const positions = object.isMesh && object.geometry?.getAttribute('position');
@@ -762,9 +770,11 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       const point = new THREE.Vector3();
       for (let i = 0; i < positions.count; i++) {
         point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).sub(target);
-        const depth = point.dot(dir);
-        pts.push([point.dot(right), -point.dot(up), depth]);
-        nearest = Math.max(nearest, depth);
+        for (const { facing, right, up } of angles) {
+          const depth = point.dot(facing);
+          pts.push([point.dot(right), -point.dot(up), depth]);
+          nearest = Math.max(nearest, depth);
+        }
       }
     });
     return (profiles[name] = { dist, pts, nearest });
@@ -936,6 +946,14 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       b.querySelector('.vt-label').textContent = homeMode === 'overview' ? 'Front view' : 'Explore in 3D';
       b.title = homeMode === 'overview' ? 'Face the window again' : 'See the whole room and turn it around';
     }
+    syncOrbitButton();
+  }
+
+  function syncOrbitButton() {
+    orbitButton.hidden = view !== 'home' || homeMode !== 'overview';
+    orbitButton.setAttribute('aria-pressed', String(roomOrbit.enabled));
+    orbitButton.setAttribute('aria-label', roomOrbit.enabled ? 'Pause automatic rotation' : 'Resume automatic rotation');
+    orbitButton.querySelector('span').textContent = roomOrbit.enabled ? 'Pause rotation' : 'Auto-rotate';
   }
 
   function setLimits(name) {
@@ -998,6 +1016,7 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       else { state.pulled = false; layoutRecords(); }
     }
     hud.root.dataset.view = name;
+    syncOrbitButton();
     syncTouch();
     // a line under the view at the window, unless music is playing and its credit is showing
     const quiet = !tune.playing && !state.playingId;
@@ -1117,6 +1136,11 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
 
   hud.go.forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); go(b.dataset.go); }));
   const viewToggle = hud.root.querySelector('[data-view-toggle]');
+  const orbitButton = document.createElement('button');
+  orbitButton.type = 'button'; orbitButton.className = 'orbit-toggle'; orbitButton.hidden = true;
+  orbitButton.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><g class="orbit-pause"><path d="M5 4v8M11 4v8"/></g><path class="orbit-play" d="m6 4 6 4-6 4z"/></svg><span>Pause rotation</span>';
+  hud.root.querySelector('.studio-actions')?.append(orbitButton);
+  orbitButton.addEventListener('click', () => { roomOrbit.toggle(); syncOrbitButton(); wake(1); });
   viewToggle?.addEventListener('click', () => { hideTip(true); homeChosen = true; setHome(homeMode === 'front' ? 'overview' : 'front'); });
   // The first time someone lands here, a note above the 3D button says what it does. It goes
   // away on its own, at the first click anywhere, or for good once the button has been used.
@@ -1356,7 +1380,10 @@ export function startStudio({ host, hud, papers, reduceMotion, onMode, initialMo
       camera.position.copy(d.pos); controls.target.copy(d.target);
       renderer.shadowMap.needsUpdate = true;
     }
-    controls.update();
+    const homeView = VIEWS[homeName()];
+    const center = Math.atan2(homeView.pos[0] - homeView.target[0], homeView.pos[2] - homeView.target[2]);
+    roomOrbit.update({ dt, now: t, center, active: view === 'home' && homeMode === 'overview' && !intro && !tween && inView && !document.hidden });
+    controls.update(dt);
     offset.x = damp(offset.x, offset.tx, 6, dt); offset.y = damp(offset.y, offset.ty, 6, dt);
     if (Math.abs(offset.x) > 0.5 || Math.abs(offset.y) > 0.5) camera.setViewOffset(size.w, size.h, offset.x, offset.y, size.w, size.h);
     else camera.clearViewOffset();
