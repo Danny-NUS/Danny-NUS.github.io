@@ -1,899 +1,547 @@
-<!doctype html>
-<html lang="en" data-mode="dark">
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Junchuan Zhao — Generative Audio Researcher</title>
-  <meta name="description"
-    content="Junchuan Zhao, Ph.D. student at the National University of Singapore, building generative models for speech, singing, music and human motion.">
-  <link rel="canonical" href="https://danny-nus.github.io/">
-  <meta name="theme-color" content="#0d1412">
-  <script>
-    // Apply the saved appearance before styles load, so day mode never flashes dark.
-    (() => {
-      let mode = "dark";
-      try { mode = localStorage.getItem("homepage-appearance-v1") === "light" ? "light" : "dark"; } catch {}
-      document.documentElement.dataset.mode = mode;
-      document.documentElement.classList.add("js");
-      if (mode === "light") document.querySelector('meta[name="theme-color"]').content = "#eef0ea";
-    })();
-  </script>
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://danny-nus.github.io/">
-  <meta property="og:title" content="Junchuan Zhao — Generative Audio Researcher">
-  <meta property="og:description" content="Generative models for speech, singing, music and human motion, at NUS.">
-  <meta property="og:image" content="https://danny-nus.github.io/assets/junchuan_2.jpg">
-  <link rel="icon" href="/assets/img/favicon.png" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css?v=20261205-orbit">
-  <link rel="modulepreload" href="assets/studio.js?v=20261205-orbit">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Junchuan Zhao — Generative Audio Researcher</title>
+<meta name="description" content="Junchuan Zhao, Ph.D. student at the National University of Singapore, building generative models for speech, singing, music and human motion.">
+<link rel="canonical" href="https://danny-nus.github.io/">
+<meta name="theme-color" content="#18213a">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://danny-nus.github.io/">
+<meta property="og:title" content="Junchuan Zhao — Generative Audio Researcher">
+<meta property="og:description" content="Generative models for speech, singing, music and human motion, at NUS.">
+<meta property="og:image" content="https://danny-nus.github.io/assets/junchuan_2.jpg">
+<link rel="icon" href="/assets/img/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap">
+<style>
+/* VOICE: a quiet, warm house at night; the interface stays out of the way of the rooms.
+   IDEA: the homepage's studio grown into a whole house; brass dots are the door handles.
+   PICTURE: the house itself, full screen; cards slide in like a page pulled from a shelf.
+   COLOUR and TYPE: the homepage's own tokens: night green-black glass, warm ivory ink, brass; Source Serif 4 for reading, Inter for the interface.
+   LAYOUT: name top left, rooms along the top (along the bottom on phones), the card on the right (a sheet from the bottom on phones). */
+:root{color-scheme:dark;--bg:#0d1412;--ink:#efe9dd;--muted:#a9b3a9;--line:rgba(255,255,255,.1);--glass:rgba(12,20,17,.74);--brass:#dcb978;--brass-ink:#1a1408;
+--voice:#e2c285;--music:#93cfbd;--human:#bcaae8;--affective:#eaa5b3;--serif:"Source Serif 4",Georgia,serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--edge:clamp(14px,2.6vw,36px);--ts:0 1px 2px rgba(0,0,0,.9),0 0 16px rgba(0,0,0,.6),0 0 34px rgba(0,0,0,.35)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#03050a;color:var(--ink);font:16px/1.55 var(--sans);overflow:hidden}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* daytime: the same rooms in a cold clear afternoon. Ink turns dark, glass turns pale, the brass deepens to stay legible */
+body[data-theme=day]{color-scheme:light;--bg:#eee9df;--ink:#1f2420;--muted:#5e645c;--line:rgba(30,32,26,.14);--glass:rgba(244,240,232,.8);--brass:#93631f;--brass-ink:#fff;
+  --ts:0 1px 1px rgba(255,255,255,.75),0 0 14px rgba(255,255,255,.65),0 0 30px rgba(255,255,255,.4)}
+body{transition:background-color .6s}
+body[data-theme=day] .read{--page:#b8bcc2;background:radial-gradient(ellipse 90% 70% at 50% 35%,#c3c7cc,var(--page) 60%,#adb2b8) fixed}
+body[data-theme=day] .vignette{background:radial-gradient(ellipse 75% 70% at 50% 46%,transparent 60%,rgba(120,130,145,.22) 100%)}
+body[data-theme=day] .rooms button,body[data-theme=day] .rooms a{color:rgba(31,36,32,.6)}
+body[data-theme=day] .rooms button:hover,body[data-theme=day] .rooms button[aria-pressed=true]{color:var(--ink)}
+body[data-theme=day] .scrim.b{background:linear-gradient(rgba(240,236,228,0),rgba(240,236,228,.28))}
+body[data-theme=day] .pill-np .bar{background:rgba(31,36,32,.14)}
+body[data-theme=day] .guide::before{background:radial-gradient(closest-side,rgba(244,240,232,.6),rgba(244,240,232,0))}
+body[data-theme=day] .shade{background:rgba(60,64,70,.25)}
+body[data-theme=day] .card{background:linear-gradient(180deg,color-mix(in srgb,#fbf8f2 86%,transparent),color-mix(in srgb,var(--bg) 90%,transparent) 40%);border-color:rgba(30,32,26,.1);box-shadow:0 40px 90px rgba(40,44,52,.22),inset 0 1px 0 rgba(255,255,255,.8)}
+body[data-theme=day] .dot-mark{border-color:#9a6a24;background:rgba(255,248,232,.5);box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 12px 2px rgba(180,130,50,.35)}
+body[data-theme=day] .dot-mark::after{background:#b07a2c}
+body[data-theme=day] .co-line{stroke:color-mix(in srgb,var(--brass) 60%,transparent)}
+body[data-theme=day] .co.open .co-places,body[data-theme=day] .dot-tag,body[data-theme=day] .room-tag.open .plaque{box-shadow:0 20px 50px rgba(40,44,52,.18),inset 0 1px 0 rgba(255,255,255,.8)}
+.v-day.wait svg{animation:spin 1.2s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+</style>
 </head>
-
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
-
-  <header class="studio" id="top" data-studio data-festive="auto">
-    <div class="studio-stage" aria-hidden="true"></div>
-    <div class="studio-labels"></div>
-
-    <div class="studio-id">
-      <div class="id-card">
-      <h1>Junchuan Zhao</h1>
-      <div class="id-more"><p class="id-role">Ph.D. student at the National University of Singapore, building generative
-          models for speech, singing, music and human motion.</p></div>
-      <nav class="studio-quick-links" aria-label="Research shortcuts">
-        <a href="#all-publications">Publications <span aria-hidden="true">↗</span></a>
-        <a href="assets/files/CV-junchuan.pdf?v=20261202.2">CV <span aria-hidden="true">↗</span></a>
-      </nav>
-      </div>
-    </div>
-
-    <div class="studio-tools">
-      <button class="mode-toggle" type="button" aria-label="Switch to day mode" title="Switch to day mode" hidden>
-        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4m0-13.4-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg>
-        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.4A8.5 8.5 0 1 1 10.6 3.5a6.6 6.6 0 0 0 9.9 9.9Z"/></svg>
-      </button>
-    </div>
-
-    <div class="studio-dock">
-      <p class="studio-caption" aria-live="polite"></p>
-      <nav class="studio-places" aria-label="Places in the studio">
-        <button type="button" data-go="papers" aria-label="Publications">Papers</button>
-        <button type="button" data-go="piano">Piano</button>
-        <button type="button" data-go="stage">On stage</button>
-        <button type="button" data-go="news">News</button>
-        <button type="button" data-go="about">About</button>
-        <button type="button" data-go="teaching">Teaching</button>
-        <button type="button" data-go="service">Service</button>
-        <button type="button" data-go="window">Window</button>
-      </nav>
-      <div class="studio-actions">
-        <p class="studio-hint"><span class="hint-mouse">Drag sideways to move. The brass dots open things.</span><span
-            class="hint-touch">Swipe sideways to walk along the room. Tap a place to step closer.</span></p>
-        <div class="studio-ctas">
-          <a class="studio-enter" href="#page">
-            <span>Read the full page</span>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
-          </a>
-          <button class="view-toggle" type="button" data-view-toggle aria-pressed="false" title="See the whole room and turn it around" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 7.2v9.6L12 21.2 4 16.8V7.2Z"/><path d="M4 7.2 12 11.6l8-4.4M12 11.6v9.6"/></svg>
-            <span class="vt-label">Explore in 3D</span>
-            <span class="view-tip" aria-hidden="true">See the whole room and turn it around</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <aside class="studio-panel" hidden aria-labelledby="panelTitle">
-      <div class="panel-head">
-        <div>
-          <h2 class="panel-title" id="panelTitle"></h2>
-          <p class="panel-sub"></p>
-        </div>
-        <button class="panel-close" type="button" aria-label="Close panel and step back">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
-        </button>
-      </div>
-      <div class="panel-body"></div>
-    </aside>
-  </header>
-
-  <nav class="site-nav" aria-label="Primary">
-    <div class="nav-inner">
-      <a class="brand" href="#page">Junchuan Zhao</a>
-      <div class="nav-links">
-        <a href="#publications">Publications</a>
-        <a href="#news">News</a>
-        <a href="#about">About</a>
-        <a href="https://danny-musician.github.io/">Music</a>
-        <a href="assets/files/CV-junchuan.pdf?v=20261202.2">CV</a>
-        <a class="nav-studio" href="#top">The studio</a>
-        <button class="mode-toggle" type="button" aria-label="Switch to day mode" title="Switch to day mode" hidden>
-        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4m0-13.4-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg>
-        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.4A8.5 8.5 0 1 1 10.6 3.5a6.6 6.6 0 0 0 9.9 9.9Z"/></svg>
-      </button>
-      </div>
-    </div>
+<body data-mode="overview">
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 46%,transparent 58%,rgba(3,5,10,.38) 100%)}
+/* the name, written straight onto the night (or the day) at the top left, with one line on the work and two links */
+.id{position:fixed;left:var(--edge);top:var(--edge);z-index:4;max-width:min(440px,calc(100vw - 2*var(--edge) - 60px));transition:opacity .4s,visibility .4s}
+body:not([data-mode=overview]) .id{opacity:0;visibility:hidden}
+.id::before{content:"";position:absolute;left:calc(-1 * var(--edge));top:calc(-1 * var(--edge));width:calc(100% + 2*var(--edge) + 120px);height:calc(100% + 2*var(--edge) + 50px);z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--bg) 62%,transparent),transparent 70%)}
+.id h1{position:relative;margin:0;padding-bottom:12px;font:400 clamp(32px,3.4vw,50px)/.98 var(--serif);letter-spacing:-.03em;text-shadow:var(--ts)}
+.id h1 a{text-decoration:none}
+.id h1::after{content:"";position:absolute;left:2px;bottom:0;width:34px;height:2px;border-radius:2px;background:var(--brass);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.id:hover h1::after,.id:focus-within h1::after{width:88px}
+.id-role{margin:12px 0 0;max-width:27em;color:var(--ink);opacity:.82;font:400 14px/1.5 var(--sans);text-shadow:var(--ts)}
+.id-links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}
+.id-links a{position:relative;padding:4px 0;font:500 13px var(--sans);color:var(--brass);text-decoration:none;text-shadow:var(--ts)}
+.id-links a::after{content:"";position:absolute;left:0;right:0;bottom:1px;height:1px;background:currentColor;transform:scaleX(.35);transform-origin:left;opacity:.6;transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .3s}
+.id-links a:hover::after,.id-links a:focus-visible::after{transform:none;opacity:1}
+/* three ways in, at the top right: the full page to read, the house in 3D, the house face on; and day or night */
+.views{position:fixed;top:var(--edge);right:calc(var(--edge) + 54px);z-index:5;display:flex;align-items:center;gap:14px;height:42px;transition:opacity .4s,visibility .4s}
+body:not([data-mode=overview]) .views .v-read,body:not([data-mode=overview]) .views .v-seg{opacity:0;visibility:hidden;pointer-events:none}
+.v-read{position:relative;padding:6px 2px;font:500 13px var(--sans);color:var(--ink);text-decoration:none;text-shadow:var(--ts);transition:color .2s,opacity .4s,visibility .4s}
+.v-read::after{content:"";position:absolute;left:2px;right:2px;bottom:2px;height:1px;background:var(--brass);transform:scaleX(.3);transform-origin:left;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.v-read:hover{color:var(--brass)}.v-read:hover::after{transform:none}
+.v-seg{position:relative;display:flex;padding:3px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(16px) saturate(135%);-webkit-backdrop-filter:blur(16px) saturate(135%);box-shadow:0 10px 28px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.07);transition:opacity .4s,visibility .4s}
+.v-seg i{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:999px;background:color-mix(in srgb,var(--brass) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brass) 55%,transparent);transition:transform .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1)}
+.v-seg button{position:relative;z-index:1;height:34px;padding:0 15px;border:0;border-radius:999px;background:none;font:500 12.5px var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap;transition:color .25s}
+.v-seg button[aria-pressed=true],.v-seg button:hover{color:var(--ink)}
+.v-day{position:fixed;top:var(--edge);right:var(--edge);z-index:5;width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(14px) saturate(130%);-webkit-backdrop-filter:blur(14px) saturate(130%);box-shadow:0 10px 28px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.07);color:var(--brass);cursor:pointer;transition:border-color .2s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.v-day:hover{border-color:var(--brass)}
+.v-day svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;transition:opacity .35s,transform .6s cubic-bezier(.2,.8,.2,1)}
+.v-day .moon{position:absolute;fill:currentColor;stroke:none}
+.v-day .sun{opacity:0;transform:rotate(-60deg) scale(.6)}
+body[data-theme=day] .v-day .sun{opacity:1;transform:none}
+body[data-theme=day] .v-day .moon{opacity:0;transform:rotate(60deg) scale(.6)}
+.views{right:calc(var(--edge) + 108px)}
+/* the music button sits left of day/night; its title opens leftward in a room, and stays folded over the house */
+.pill-np{right:calc(var(--edge) + 54px)!important}
+body[data-mode=overview] .pill-np .t{display:none}
+/* the rooms named the way an architect's drawing names them: a pin in each room, a hairline out to a tidy row of names
+   along the head and the foot of the picture. Resting on a name lights its line and opens the room's places */
+.callouts{position:fixed;inset:0;z-index:3;pointer-events:none;transition:opacity .35s}
+.callouts.off{opacity:0}
+.callouts svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.co-line{fill:none;stroke:color-mix(in srgb,var(--brass) 55%,transparent);stroke-width:1;transition:stroke .25s,stroke-width .25s}
+.co-pin{fill:var(--brass)}
+.co-ring{fill:none;stroke:var(--brass);stroke-width:1;opacity:.55;transition:r .3s,opacity .3s}
+.co-line.hi{stroke:var(--brass);stroke-width:1.4}.co-ring.hi{opacity:1;r:9px}
+.co{position:absolute;left:0;top:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;animation:tag-in .7s ease-out both;animation-delay:calc(var(--i,0) * 60ms + .4s)}
+.co.bot{flex-direction:column-reverse}
+.co-name{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 12px;border:0;background:none;cursor:pointer;white-space:nowrap;text-shadow:var(--ts)}
+.co-name b{font:500 16px/1.15 var(--serif);color:var(--ink);letter-spacing:-.005em;transition:color .2s}
+.co-name span{font:italic 400 12.5px/1.2 var(--serif);color:var(--brass)}
+.co:hover .co-name b,.co.open .co-name b,.co-name:focus-visible b{color:var(--brass)}
+.co-places{display:grid;grid-template-rows:0fr;min-width:0;border:1px solid transparent;border-radius:14px;transition:grid-template-rows .42s cubic-bezier(.2,.8,.2,1),background .3s,border-color .3s,box-shadow .3s}
+.co-places ul{min-height:0;overflow:hidden;list-style:none;margin:0;padding:0 6px}
+.co.open .co-places{grid-template-rows:1fr;border-color:var(--line);background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);box-shadow:0 20px 50px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.07)}
+.co-places li:first-child{padding-top:6px}.co-places li:last-child{padding-bottom:6px}
+.co-places button{display:flex;align-items:baseline;gap:10px;width:100%;padding:6px 10px;border:0;border-radius:9px;background:none;text-align:left;cursor:pointer;color:var(--ink);font:400 15px/1.2 var(--serif);white-space:nowrap;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s,background .2s}
+.co.open .co-places button{opacity:1;transform:none;transition:opacity .3s calc(var(--k) * 40ms + .08s),transform .4s cubic-bezier(.2,.8,.2,1) calc(var(--k) * 40ms + .08s),background .2s}
+.co-places i{flex:none;width:5px;height:5px;border-radius:50%;background:var(--brass);transform:translateY(-2px)}
+.co-places span{margin-left:auto;padding-left:16px;font:12px var(--sans);color:var(--muted)}
+.co-places button:hover,.co-places button:focus-visible{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.co-places button:hover b{color:var(--brass)}
+/* the full page, to read top to bottom, laid over the house */
+.read{--page:#18213a;position:fixed;inset:0;z-index:9;overflow:auto;background:radial-gradient(ellipse 90% 70% at 50% 35%,#1f2a44,var(--page) 60%,#111a2d) fixed;color:var(--ink);opacity:0;transition:opacity .45s;overscroll-behavior:contain}
+.read.on{opacity:1}
+.read-in{max-width:760px;margin:0 auto;padding:clamp(28px,6vw,72px) clamp(20px,5vw,40px) 96px}
+.read-top{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:14px clamp(20px,5vw,40px);background:linear-gradient(var(--page) 55%,transparent)}
+.read-top button{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font:500 13px var(--sans);cursor:pointer}
+.read-top button:hover{border-color:var(--brass);color:var(--brass)}
+.read h1{margin:0;font:400 clamp(40px,6vw,64px)/1 var(--serif);letter-spacing:-.03em}
+.read .read-lead{margin:18px 0 0;font:400 19px/1.55 var(--serif);color:var(--muted);max-width:34em}
+.read .read-links{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+.read section{margin-top:64px}
+.read h2{margin:0 0 18px;padding-bottom:10px;border-bottom:1px solid var(--line);font:400 28px/1.1 var(--serif);letter-spacing:-.015em}
+.read p,.read li{font:400 16.5px/1.65 var(--serif)}
+.read a{color:var(--brass)}
+.read .recs .rec{margin:0;padding-left:0;padding-right:0}
+/* the opening is quiet: the house and its room names only; the room bar arrives once you are inside */
+body[data-mode=overview] .rooms{opacity:0;visibility:hidden}
+.rooms{transition:opacity .4s,visibility .4s,transform .4s}
+/* the rooms: words along the foot of the picture, no box; the room you are in carries a brass dot, like a door handle */
+.rooms{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--edge) - 8px);z-index:4;display:flex;align-items:center;gap:2px;max-width:calc(100vw - 2*var(--edge));overflow-x:auto;scrollbar-width:none}
+.rooms::-webkit-scrollbar{display:none}
+.rooms button,.rooms a{position:relative;flex:none;border:0;background:none;padding:12px 11px 9px;font:500 12.5px/1 var(--sans);letter-spacing:.01em;color:rgba(239,233,221,.6);text-decoration:none;text-shadow:var(--ts);cursor:pointer;white-space:nowrap;transition:color .2s}
+.rooms span{display:none}
+.rooms button:hover,.rooms a:hover,.rooms button[aria-pressed=true]{color:var(--ink)}
+.rooms button[aria-pressed=true]::before{content:"";position:absolute;left:50%;top:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--brass);box-shadow:0 0 8px 1px rgba(255,210,140,.65)}
+.rooms a{margin-left:12px;color:rgba(239,233,221,.45)}
+/* a soft dark fall along the foot and the head of the picture, so words written on it stay readable */
+.scrim{position:fixed;left:0;right:0;z-index:3;pointer-events:none;transition:opacity .4s}
+.scrim.b{bottom:0;height:120px;background:linear-gradient(rgba(3,5,10,0),rgba(3,5,10,.42))}
+body[data-mode=overview] .scrim{opacity:0}
+</style>
+<div id="stage"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="scrim b" aria-hidden="true"></div>
+<header class="id">
+  <h1><a href="#" id="home">Junchuan Zhao</a></h1>
+  <p class="id-role">Ph.D. student at the National University of Singapore, building generative models for speech, singing, music and human motion.</p>
+  <nav class="id-links" aria-label="Shortcuts">
+    <a href="#papers">Publications</a>
+    <a href="https://danny-nus.github.io/assets/files/CV-junchuan.pdf">CV</a>
+    <a href="mailto:junchuan@comp.nus.edu.sg">Email</a>
   </nav>
-
-  <main id="main">
-    <section class="masthead" id="page" aria-labelledby="mast-name">
-      <div class="wrap">
-        <h2 class="mast-name" id="mast-name">Junchuan Zhao</h2>
-        <div class="mast-row">
-          <img class="mast-portrait" src="assets/img/portrait.webp" width="360" height="360" alt="Portrait of Junchuan Zhao">
-          <p class="mast-lead">Ph.D. student at the National University of Singapore, building generative models for
+</header>
+<nav class="views" aria-label="Ways to see the house">
+  <a class="v-read" href="#read">Read the full page</a>
+  <div class="v-seg" role="group" aria-label="View"><i aria-hidden="true"></i><button type="button" data-view="3d" aria-pressed="true">Explore in 3D</button><button type="button" data-view="front" aria-pressed="false">Front View</button></div>
+</nav>
+<button class="v-day" id="v-day" type="button" aria-pressed="false" aria-label="Daytime"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
+<div class="callouts" id="callouts"><svg aria-hidden="true"></svg></div>
+<section class="read" id="read" hidden aria-label="The full page"><div class="read-top"><span></span><button type="button" data-close="">Back to the house</button></div>
+    <div class="read-in">
+      <h1>Junchuan Zhao</h1>
+      <p class="read-lead">Ph.D. student at the National University of Singapore, building generative models for
             speech, singing, music and human motion.</p>
-          <ul class="mast-links">
-            <li><a href="mailto:junchuan@comp.nus.edu.sg">Email</a></li>
-            <li><a href="https://scholar.google.com/citations?hl=en&amp;user=l0xiNjYAAAAJ">Google Scholar</a></li>
-            <li><a href="https://github.com/Danny-NUS/">GitHub</a></li>
-            <li><a href="assets/files/CV-junchuan.pdf?v=20261202.2">CV</a></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- DATA:START -->
-<script type="application/json" id="studio-papers">[{"id":"sintechsvs","title":"SinTechSVS: A Singing Technique Controllable Singing Voice Synthesis System","short":"SinTechSVS","authors":"\u003cb>Junchuan Zhao\u003c/b>, Low Qi Hong Chetwin, Ye Wang","venue":"TASLP","where":"IEEE/ACM TASLP, 2024","year":2024,"cats":["speech"],"role":"first","selected":true,"isNew":false,"image":"assets/img/thumbs/sintechsvs.webp","blurb":"A singing voice synthesis system whose singing techniques can be set by hand or recommended from the music score.","summary":"","links":{"paper":"https://ieeexplore.ieee.org/document/10509739","demo":"https://danny-nus.github.io/SinTechSVS/","data":"https://huggingface.co/datasets/Chanson-0803/SinTechSVS-singing-technique-annotation"}},{"id":"spsinger","title":"SPSinger: Multi-Singer Singing Voice Synthesis with Short Reference Prompt","short":"SPSinger","authors":"\u003cb>Junchuan Zhao\u003c/b>, Low Qi Hong Chetwin, Ye Wang","venue":"ICASSP","where":"ICASSP, 2025","year":2025,"cats":["speech"],"role":"first","selected":false,"isNew":false,"image":"assets/img/thumbs/spsinger.webp","blurb":"","summary":"","links":{"paper":"https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10888907","demo":"https://danny-nus.github.io/SPSinger/"}},{"id":"pace","title":"Prosody-Adaptable Audio Codecs for Zero-Shot Voice Conversion via In-Context Learning","short":"PACE","authors":"\u003cb>Junchuan Zhao*\u003c/b>, Xintong Wang*, Ye Wang","venue":"Interspeech","where":"Interspeech, 2025","year":2025,"cats":["speech"],"role":"first","selected":true,"isNew":false,"image":"assets/img/thumbs/pace.webp","blurb":"Converts speech to a new voice with adaptable prosody, using audio codecs and in-context learning.","summary":"","links":{"paper":"https://www.isca-archive.org/interspeech_2025/zhao25d_interspeech.pdf"}},{"id":"jointpianist","title":"Bridging Piano Transcription and Rendering via Disentangled Score Content and Style","short":"JointPianist","authors":"Wei Zeng, \u003cb>Junchuan Zhao\u003c/b>, Ye Wang","venue":"ICLR","where":"ICLR, 2026","year":2026,"cats":["music"],"role":"coauthor","selected":true,"isNew":false,"image":"assets/img/thumbs/jointpianist.webp","blurb":"Connects piano transcription and rendering by separating score content from performance style.","summary":"","links":{"paper":"https://openreview.net/pdf?id=173Pq3F31r","demo":"https://jointpianist.github.io/epr-apt/"}},{"id":"comelsinger","title":"CoMelSinger: Discrete Token-Based Zero-Shot Singing Synthesis With Structured Melody Control and Guidance","short":"CoMelSinger","authors":"\u003cb>Junchuan Zhao\u003c/b>, Wei Zeng, Tianle Lyu, Ye Wang","venue":"TASLP","where":"IEEE TASLP, 2026","year":2026,"cats":["speech","music"],"role":"first","selected":true,"isNew":false,"image":"assets/img/thumbs/comelsinger.webp","blurb":"Zero-shot singing voice synthesis on discrete tokens, with structured melody control and contrastive learning that keeps melody apart from timbre.","summary":"","links":{"paper":"https://arxiv.org/pdf/2509.19883","demo":"https://danny-nus.github.io/CoMelSinger/"}},{"id":"inconvad","title":"InconVAD: A Two-Stage Dual-Tower Framework for Multimodal Emotion Inconsistency Detection","short":"InconVAD","authors":"Zongyi Li, \u003cb>Junchuan Zhao\u003c/b>, Francis Bu Sung Lee, Andrew Zi Han Yee","venue":"ICASSP","where":"ICASSP, 2026","year":2026,"cats":["affective"],"role":"coauthor","selected":false,"isNew":false,"image":"assets/img/thumbs/inconvad.webp","blurb":"","summary":"","links":{"paper":"https://arxiv.org/pdf/2509.20140"}},{"id":"ksdiff","title":"KSDiff: Keyframe-Augmented Speech-Aware Dual-Path Diffusion for Facial Animation","short":"KSDiff","authors":"Tianle Lyu*, \u003cb>Junchuan Zhao\u003c/b>*, Ye Wang","venue":"ICASSP","where":"ICASSP, 2026","year":2026,"cats":["human"],"role":"cofirst","selected":false,"isNew":false,"image":"assets/img/thumbs/ksdiff.webp","blurb":"","summary":"","links":{"paper":"https://arxiv.org/pdf/2509.20128","demo":"https://kincin.github.io/KSDiff/"}},{"id":"ted-tts","title":"TED-TTS: Training-Free Intra-Utterance Emotion and Duration Control for Text-to-Speech Synthesis","short":"TED-TTS","authors":"Qifan Liang, Yuansen Liu, Ruixin Wei, Nan Lu, \u003cb>Junchuan Zhao†\u003c/b>, Ye Wang","venue":"ACL","where":"ACL Main, 2026","year":2026,"cats":["speech","affective"],"role":"corresponding","selected":true,"isNew":false,"image":"assets/img/thumbs/ted-tts.webp","blurb":"Training-free control of emotion and duration that can change partway through a single utterance.","summary":"","links":{"paper":"https://arxiv.org/pdf/2601.03170","demo":"https://simon-leong.github.io/TED-TTS-DemoPage/","code":"https://github.com/Simon-leong/TED-TTS","data":"https://huggingface.co/datasets/Chanson-0803/MED-TTS"}},{"id":"codecflow","title":"CodecFlow: Efficient Bandwidth Extension via Conditional Flow Matching in Neural Codec Latent Space","short":"CodecFlow","authors":"Bowen Zhang*, \u003cb>Junchuan Zhao\u003c/b>*, Ian McLoughlin, Ye Wang, A S Madhukumar","venue":"arXiv","where":"arXiv preprint, 2026","year":2026,"cats":["speech"],"role":"cofirst","selected":false,"isNew":false,"image":"assets/img/thumbs/codecflow.webp","blurb":"","summary":"","links":{"paper":"https://arxiv.org/abs/2603.02022","demo":"https://danny-nus.github.io/CodecFlow/"}},{"id":"mspooftts","title":"MSpoofTTS: Multi-Resolution Spoof-Guided Inference for Discrete Speech Synthesis","short":"MSpoofTTS","authors":"\u003cb>Junchuan Zhao\u003c/b>*, Minh Duc Vu*, Ye Wang","venue":"Interspeech","where":"Interspeech, 2026","year":2026,"cats":["speech"],"role":"first","selected":false,"isNew":false,"image":"assets/img/thumbs/mspooftts.webp","blurb":"Spoof detectors at several token resolutions steer the decoding of a discrete speech synthesizer at inference time, without retraining it.","summary":"","links":{"paper":"https://arxiv.org/pdf/2603.05373","demo":"https://danny-nus.github.io/MSpoofTTS.github.io/","code":"https://github.com/Danny-NUS/MSpoofTTS"}},{"id":"personagest","title":"PersonaGest: Personalized Co-Speech Gesture Generation with Semantic-Guided Hierarchical Motion Representation","short":"PersonaGest","authors":"\u003cb>Junchuan Zhao\u003c/b>*, Qifan Liang*, Ye Wang","venue":"arXiv","where":"arXiv preprint, 2026","year":2026,"cats":["human"],"role":"first","selected":true,"isNew":false,"image":"assets/img/thumbs/personagest.webp","blurb":"Generates co-speech gestures in a person's own style from a short motion prompt, using a hierarchical RVQ motion representation.","summary":"","links":{"paper":"https://arxiv.org/pdf/2605.07252v1","demo":"https://danny-nus.github.io/PersonaGest/"}},{"id":"joycent","title":"Joycent: Multi-Accent TTS via Disentangled Accent Modeling and Layer-Specific Conditioning","short":"Joycent","authors":"Xintong Wang, \u003cb>Junchuan Zhao\u003c/b>, Ye Wang","venue":"arXiv","where":"arXiv preprint, 2026","year":2026,"cats":["speech"],"role":"coauthor","selected":false,"isNew":false,"image":"","blurb":"","summary":"A diffusion-based TTS framework for controlling accent while preserving speaker identity. It learns speaker-disentangled accent representations and applies accent and speaker conditioning at different encoder layers, including cross-accent synthesis with separate reference prompts.","links":{"paper":"https://arxiv.org/abs/2606.16417","demo":"https://oshindow.github.io/joycent/"}},{"id":"preference-optimization-nv","title":"Preference Optimization for Non-Verbal Vocalization Synthesis","short":"","authors":"Haoyang Li, Chenglin Xu, \u003cb>Junchuan Zhao\u003c/b>, Yuang Cao, Liumeng Xue, Yiwen Guo, Eng Siong Chng","venue":"IEEE SPL","where":"IEEE Signal Processing Letters (SPL), 2026","year":2026,"cats":["speech"],"role":"coauthor","selected":false,"isNew":true,"image":"","blurb":"","summary":"A study of preference signals, pair construction, and DPO objectives for non-verbal vocalization synthesis, introducing a non-verbal-aware character error rate to balance vocalization realization and lexical accuracy.","links":{"paper":"https://arxiv.org/abs/2608.24163"}},{"id":"edict","title":"Edit Who Speaks, Control How They Speak: Global Timbre Editing and Local Instruction Control for TTS","short":"EDICT","authors":"\u003cb>Junchuan Zhao\u003c/b>, Chenglin Xu, Wei Zeng, Haoyang Li, Yiwen Guo, Ye Wang","venue":"arXiv","where":"arXiv preprint, 2026","year":2026,"cats":["speech"],"role":"first","selected":true,"isNew":true,"image":"assets/img/thumbs/edict.webp","blurb":"Edits speaker timbre while controlling expression in individual speech segments, preserving voice consistency across an utterance.","summary":"EDICT combines reference-based timbre editing with segment-specific expressive instructions, using an edited acoustic reference and KV-cache reconstruction to maintain voice consistency and acoustic continuity.","links":{"paper":"https://arxiv.org/abs/2610.11437","demo":"https://danny-nus.github.io/EDICT-demopage/"}},{"id":"x-mdd","title":"X-MDD: LLM-Based Mispronunciation Detection and Diagnosis for Unseen Languages with Canonical References","short":"X-MDD","authors":"Xintong Wang, \u003cb>Junchuan Zhao\u003c/b>†, Ye Wang","venue":"arXiv","where":"arXiv preprint, 2026","year":2026,"cats":["speech"],"role":"corresponding","selected":false,"isNew":true,"image":"","blurb":"","summary":"A multilingual pronunciation diagnosis model that combines canonical speech and phone references with in-context examples and GRPO. Trained on Mandarin and English, it evaluates transfer to Arabic without Arabic MDD training.","links":{"paper":"https://arxiv.org/abs/2610.23079"}},{"id":"expert-supervision-tts","title":"Does Expert Supervision Improve Text-to-Speech? An Empirical Study of Preference Optimization","short":"","authors":"Minh Duc Vu*, \u003cb>Junchuan Zhao\u003c/b>*, Ye Wang","venue":"arXiv","where":"arXiv preprint, 2026","year":2026,"cats":["speech"],"role":"cofirst","selected":false,"isNew":true,"image":"","blurb":"","summary":"An empirical study of expert-guided TTS preference optimization across two student models, real and synthetic speech, and direct and bridge supervision. It shows why demonstration quality and target likelihood alone do not reliably predict improvements in generated speech.","links":{"paper":"https://arxiv.org/abs/2610.25292"}},{"id":"remix-the-timbre","title":"Remix the Timbre: Diffusion-Based Style Transfer Across Polyphonic Stems","short":"Remix the Timbre","authors":"Leduo Chen, \u003cb>Junchuan Zhao†\u003c/b>, Shengchen Li","venue":"AAAI","where":"AAAI, 2027","year":2027,"cats":["music"],"role":"corresponding","selected":false,"isNew":false,"image":"assets/img/thumbs/remix-the-timbre.webp","blurb":"","summary":"","links":{"paper":"https://arxiv.org/pdf/2605.09259","demo":"https://mixturett.github.io/Mixture_TT/"}},{"id":"anyband","title":"AnyBand: Unified Multi-Bandwidth Speech Extension via Frequency-Aware In-Context Spectral Infilling","short":"AnyBand","authors":"\u003cb>Junchuan Zhao\u003c/b>, Minh Duc Vu, Bowen Zhang, Ye Wang","venue":"AAAI","where":"AAAI, 2027","year":2027,"cats":["speech"],"role":"first","selected":true,"isNew":false,"image":"assets/img/thumbs/anyband.webp","blurb":"Restores the missing high band of speech from any input bandwidth with a single model, by treating extension as in-context spectral infilling.","summary":"A unified frequency-aware framework for speech bandwidth extension across multiple input cutoffs, formulated as in-context spectral infilling.","links":{"paper":"https://arxiv.org/pdf/2608.00572","demo":"https://danny-nus.github.io/AnyBand-DemoPage/"}}]</script>
-<!-- DATA:END -->
-    <section class="section" id="publications" aria-labelledby="selected-title">
-      <div class="wrap">
-        <h2 class="section-title" id="selected-title"><span class="sec-num">I</span>Selected publications</h2>
-        <!-- SELECTED:START -->
-<div class="feature-grid">
-  <article class="feature" data-paper="anyband">
-    <a class="feature-figure" href="https://danny-nus.github.io/AnyBand-DemoPage/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumbs/anyband.webp" alt="Overview figure of AnyBand" loading="lazy" decoding="async"></a>
-    <div class="feature-body">
-      <p class="feature-meta"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span class="feature-venue">AAAI 2027</span><span class="feature-role">First author</span></p>
-      <h3 class="feature-name"><a href="https://arxiv.org/pdf/2608.00572" title="AnyBand: Unified Multi-Bandwidth Speech Extension via Frequency-Aware In-Context Spectral Infilling">AnyBand</a></h3>
-      <p class="feature-blurb">Restores the missing high band of speech from any input bandwidth with a single model, by treating extension as in-context spectral infilling.</p>
-      <div class="feature-links"><a class="pill" href="https://arxiv.org/pdf/2608.00572" data-kind="paper">Paper</a><a class="pill" href="https://danny-nus.github.io/AnyBand-DemoPage/" data-kind="demo">Demo</a></div>
-    </div>
-  </article>
-  <article class="feature" data-paper="ted-tts">
-    <a class="feature-figure" href="https://simon-leong.github.io/TED-TTS-DemoPage/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumbs/ted-tts.webp" alt="Overview figure of TED-TTS" loading="lazy" decoding="async"></a>
-    <div class="feature-body">
-      <p class="feature-meta"><span class="note-mark" data-cat="speech" data-role="corresponding" title="Corresponding author"></span><span class="feature-venue">ACL 2026</span><span class="feature-role">Corresponding author</span></p>
-      <h3 class="feature-name"><a href="https://arxiv.org/pdf/2601.03170" title="TED-TTS: Training-Free Intra-Utterance Emotion and Duration Control for Text-to-Speech Synthesis">TED-TTS</a></h3>
-      <p class="feature-blurb">Training-free control of emotion and duration that can change partway through a single utterance.</p>
-      <div class="feature-links"><a class="pill" href="https://arxiv.org/pdf/2601.03170" data-kind="paper">Paper</a><a class="pill" href="https://simon-leong.github.io/TED-TTS-DemoPage/" data-kind="demo">Demo</a><a class="pill" href="https://github.com/Simon-leong/TED-TTS" data-kind="code">Code</a><a class="pill" href="https://huggingface.co/datasets/Chanson-0803/MED-TTS" data-kind="data">Data</a></div>
-    </div>
-  </article>
-  <article class="feature" data-paper="edict">
-    <a class="feature-figure" href="https://danny-nus.github.io/EDICT-demopage/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumbs/edict.webp" alt="Overview figure of EDICT" loading="lazy" decoding="async"></a>
-    <div class="feature-body">
-      <p class="feature-meta"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span class="feature-venue">arXiv 2026</span><span class="feature-role">First author</span></p>
-      <h3 class="feature-name"><a href="https://arxiv.org/abs/2610.11437" title="Edit Who Speaks, Control How They Speak: Global Timbre Editing and Local Instruction Control for TTS">EDICT</a></h3>
-      <p class="feature-blurb">Edits speaker timbre while controlling expression in individual speech segments, preserving voice consistency across an utterance.</p>
-      <div class="feature-links"><a class="pill" href="https://arxiv.org/abs/2610.11437" data-kind="paper">Paper</a><a class="pill" href="https://danny-nus.github.io/EDICT-demopage/" data-kind="demo">Demo</a></div>
-    </div>
-  </article>
-  <article class="feature" data-paper="personagest">
-    <a class="feature-figure" href="https://danny-nus.github.io/PersonaGest/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumbs/personagest.webp" alt="Overview figure of PersonaGest" loading="lazy" decoding="async"></a>
-    <div class="feature-body">
-      <p class="feature-meta"><span class="note-mark" data-cat="human" data-role="first" title="First author"></span><span class="feature-venue">arXiv 2026</span><span class="feature-role">First author</span></p>
-      <h3 class="feature-name"><a href="https://arxiv.org/pdf/2605.07252v1" title="PersonaGest: Personalized Co-Speech Gesture Generation with Semantic-Guided Hierarchical Motion Representation">PersonaGest</a></h3>
-      <p class="feature-blurb">Generates co-speech gestures in a person&#x27;s own style from a short motion prompt, using a hierarchical RVQ motion representation.</p>
-      <div class="feature-links"><a class="pill" href="https://arxiv.org/pdf/2605.07252v1" data-kind="paper">Paper</a><a class="pill" href="https://danny-nus.github.io/PersonaGest/" data-kind="demo">Demo</a></div>
-    </div>
-  </article>
-  <article class="feature" data-paper="comelsinger">
-    <a class="feature-figure" href="https://danny-nus.github.io/CoMelSinger/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumbs/comelsinger.webp" alt="Overview figure of CoMelSinger" loading="lazy" decoding="async"></a>
-    <div class="feature-body">
-      <p class="feature-meta"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span class="feature-venue">TASLP 2026</span><span class="feature-role">First author</span></p>
-      <h3 class="feature-name"><a href="https://arxiv.org/pdf/2509.19883" title="CoMelSinger: Discrete Token-Based Zero-Shot Singing Synthesis With Structured Melody Control and Guidance">CoMelSinger</a></h3>
-      <p class="feature-blurb">Zero-shot singing voice synthesis on discrete tokens, with structured melody control and contrastive learning that keeps melody apart from timbre.</p>
-      <div class="feature-links"><a class="pill" href="https://arxiv.org/pdf/2509.19883" data-kind="paper">Paper</a><a class="pill" href="https://danny-nus.github.io/CoMelSinger/" data-kind="demo">Demo</a></div>
-    </div>
-  </article>
-  <article class="feature" data-paper="jointpianist">
-    <a class="feature-figure" href="https://jointpianist.github.io/epr-apt/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumbs/jointpianist.webp" alt="Overview figure of JointPianist" loading="lazy" decoding="async"></a>
-    <div class="feature-body">
-      <p class="feature-meta"><span class="note-mark" data-cat="music" data-role="coauthor" title="Co-author"></span><span class="feature-venue">ICLR 2026</span><span class="feature-role">Co-author</span></p>
-      <h3 class="feature-name"><a href="https://openreview.net/pdf?id=173Pq3F31r" title="Bridging Piano Transcription and Rendering via Disentangled Score Content and Style">JointPianist</a></h3>
-      <p class="feature-blurb">Connects piano transcription and rendering by separating score content from performance style.</p>
-      <div class="feature-links"><a class="pill" href="https://openreview.net/pdf?id=173Pq3F31r" data-kind="paper">Paper</a><a class="pill" href="https://jointpianist.github.io/epr-apt/" data-kind="demo">Demo</a></div>
-    </div>
-  </article>
-  <article class="feature" data-paper="pace">
-    <a class="feature-figure" href="https://www.isca-archive.org/interspeech_2025/zhao25d_interspeech.pdf" tabindex="-1" aria-hidden="true"><img src="assets/img/thumbs/pace.webp" alt="Overview figure of PACE" loading="lazy" decoding="async"></a>
-    <div class="feature-body">
-      <p class="feature-meta"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span class="feature-venue">Interspeech 2025</span><span class="feature-role">First author</span></p>
-      <h3 class="feature-name"><a href="https://www.isca-archive.org/interspeech_2025/zhao25d_interspeech.pdf" title="Prosody-Adaptable Audio Codecs for Zero-Shot Voice Conversion via In-Context Learning">PACE</a></h3>
-      <p class="feature-blurb">Converts speech to a new voice with adaptable prosody, using audio codecs and in-context learning.</p>
-      <div class="feature-links"><a class="pill" href="https://www.isca-archive.org/interspeech_2025/zhao25d_interspeech.pdf" data-kind="paper">Paper</a></div>
-    </div>
-  </article>
-  <article class="feature" data-paper="sintechsvs">
-    <a class="feature-figure" href="https://danny-nus.github.io/SinTechSVS/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumbs/sintechsvs.webp" alt="Overview figure of SinTechSVS" loading="lazy" decoding="async"></a>
-    <div class="feature-body">
-      <p class="feature-meta"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span class="feature-venue">TASLP 2024</span><span class="feature-role">First author</span></p>
-      <h3 class="feature-name"><a href="https://ieeexplore.ieee.org/document/10509739" title="SinTechSVS: A Singing Technique Controllable Singing Voice Synthesis System">SinTechSVS</a></h3>
-      <p class="feature-blurb">A singing voice synthesis system whose singing techniques can be set by hand or recommended from the music score.</p>
-      <div class="feature-links"><a class="pill" href="https://ieeexplore.ieee.org/document/10509739" data-kind="paper">Paper</a><a class="pill" href="https://danny-nus.github.io/SinTechSVS/" data-kind="demo">Demo</a><a class="pill" href="https://huggingface.co/datasets/Chanson-0803/SinTechSVS-singing-technique-annotation" data-kind="data">Data</a></div>
-    </div>
-  </article>
-</div>
-<!-- SELECTED:END -->
-      </div>
-    </section>
-
-    <section class="section" id="all-publications" aria-labelledby="all-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 class="section-title" id="all-title"><span class="sec-num">II</span>All publications</h2>
-          <p class="section-note">* equal contribution &ensp; † corresponding author</p>
-        </div>
-        <div class="paper-tools">
-          <div class="filters" role="group" aria-label="Filter by research area">
-            <button class="chip" type="button" data-filter="all" aria-pressed="true">All</button>
-            <button class="chip" type="button" data-filter="speech" aria-pressed="false">Voice</button>
-            <button class="chip" type="button" data-filter="music" aria-pressed="false">Music &amp; Audio</button>
-            <button class="chip" type="button" data-filter="human" aria-pressed="false">Human Animation</button>
-            <button class="chip" type="button" data-filter="affective" aria-pressed="false">Affective</button>
-          </div>
-          <label class="search">
-            <span class="visually-hidden">Search publications</span>
-            <input id="paperSearch" type="search" placeholder="Search titles, venues, authors" autocomplete="off">
-          </label>
-        </div>
-        <p class="paper-status" id="paperStatus" aria-live="polite"></p>
-        <div class="pub-list" id="paperList">
-          <!-- PUBLICATIONS:START -->
-<section class="year-group" data-year="2027" aria-label="Publications from 2027">
-  <h3 class="year-label">2027</h3>
-  <div class="year-papers">
-    <article class="pub" id="anyband" data-categories="speech" data-role="first" data-search="AnyBand: Unified Multi-Bandwidth Speech Extension via Frequency-Aware In-Context Spectral Infilling AnyBand Junchuan Zhao, Minh Duc Vu, Bowen Zhang, Ye Wang AAAI, 2027. AAAI 2027 speech A unified frequency-aware framework for speech bandwidth extension across multiple input cutoffs, formulated as in-context spectral infilling. Restores the missing high band of speech from any input bandwidth with a single model, by treating extension as in-context spectral infilling. anyband https://arxiv.org/pdf/2608.00572 https://danny-nus.github.io/AnyBand-DemoPage/ voice speech singing First author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span>AAAI</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/pdf/2608.00572">AnyBand: Unified Multi-Bandwidth Speech Extension via Frequency-Aware In-Context Spectral Infilling</a></h4>
-        <p class="pub-authors"><b>Junchuan Zhao</b>, Minh Duc Vu, Bowen Zhang, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/pdf/2608.00572" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://danny-nus.github.io/AnyBand-DemoPage/" data-kind="demo">Demo</a>
-          <details class="pub-more">
-            <summary>Overview</summary>
-            <p>A unified frequency-aware framework for speech bandwidth extension across multiple input cutoffs, formulated as in-context spectral infilling.</p>
-          </details>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@inproceedings{zhao2027anyband,
-  title         = {{AnyBand}: Unified Multi-Bandwidth Speech Extension via Frequency-Aware In-Context Spectral Infilling},
-  author        = {Junchuan Zhao and Minh Duc Vu and Bowen Zhang and Ye Wang},
-  booktitle     = {Proceedings of the AAAI Conference on Artificial Intelligence},
-  year          = {2027},
-  url           = {https://arxiv.org/abs/2608.00572}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for AnyBand: Unified Multi-Bandwidth Speech Extension via Frequency-Aware In-Context Spectral Infilling">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="remix-the-timbre" data-categories="music" data-role="corresponding" data-search="Remix the Timbre: Diffusion-Based Style Transfer Across Polyphonic Stems Remix the Timbre Leduo Chen, Junchuan Zhao†, Shengchen Li AAAI, 2027. AAAI 2027 music   remix-the-timbre https://arxiv.org/pdf/2605.09259 https://mixturett.github.io/Mixture_TT/ music audio Corresponding author">
-      <p class="pub-venue"><span class="note-mark" data-cat="music" data-role="corresponding" title="Corresponding author"></span><span>AAAI</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/pdf/2605.09259">Remix the Timbre: Diffusion-Based Style Transfer Across Polyphonic Stems</a></h4>
-        <p class="pub-authors">Leduo Chen, <b>Junchuan Zhao†</b>, Shengchen Li</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/pdf/2605.09259" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://mixturett.github.io/Mixture_TT/" data-kind="demo">Demo</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@inproceedings{chen2027remixtimbre,
-  title         = {Remix the Timbre: Diffusion-Based Style Transfer Across Polyphonic Stems},
-  author        = {Leduo Chen and Junchuan Zhao and Shengchen Li},
-  booktitle     = {Proceedings of the AAAI Conference on Artificial Intelligence},
-  year          = {2027},
-  url           = {https://arxiv.org/abs/2605.09259}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for Remix the Timbre: Diffusion-Based Style Transfer Across Polyphonic Stems">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-  </div>
-</section>
-<section class="year-group" data-year="2026" aria-label="Publications from 2026">
-  <h3 class="year-label">2026</h3>
-  <div class="year-papers">
-    <article class="pub" id="expert-supervision-tts" data-categories="speech" data-role="cofirst" data-search="Does Expert Supervision Improve Text-to-Speech? An Empirical Study of Preference Optimization  Minh Duc Vu*, Junchuan Zhao*, Ye Wang arXiv preprint, 2026. arXiv 2026 speech An empirical study of expert-guided TTS preference optimization across two student models, real and synthetic speech, and direct and bridge supervision. It shows why demonstration quality and target likelihood alone do not reliably predict improvements in generated speech.  expert-supervision-tts https://arxiv.org/abs/2610.25292 voice speech singing Co-first author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="cofirst" title="Co-first author"></span><span>arXiv</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/abs/2610.25292">Does Expert Supervision Improve Text-to-Speech? An Empirical Study of Preference Optimization</a> <span class="pub-new">New</span></h4>
-        <p class="pub-authors">Minh Duc Vu*, <b>Junchuan Zhao</b>*, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/abs/2610.25292" data-kind="paper">Paper</a>
-          <details class="pub-more">
-            <summary>Overview</summary>
-            <p>An empirical study of expert-guided TTS preference optimization across two student models, real and synthetic speech, and direct and bridge supervision. It shows why demonstration quality and target likelihood alone do not reliably predict improvements in generated speech.</p>
-          </details>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@misc{vu2026expertsupervision,
-  title         = {Does Expert Supervision Improve Text-to-Speech? An Empirical Study of Preference Optimization},
-  author        = {Minh Duc Vu and Junchuan Zhao and Ye Wang},
-  year          = {2026},
-  eprint        = {2610.25292},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.SD},
-  doi           = {10.48550/arXiv.2610.25292},
-  url           = {https://arxiv.org/abs/2610.25292}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for Does Expert Supervision Improve Text-to-Speech? An Empirical Study of Preference Optimization">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="x-mdd" data-categories="speech" data-role="corresponding" data-search="X-MDD: LLM-Based Mispronunciation Detection and Diagnosis for Unseen Languages with Canonical References X-MDD Xintong Wang, Junchuan Zhao†, Ye Wang arXiv preprint, 2026. arXiv 2026 speech A multilingual pronunciation diagnosis model that combines canonical speech and phone references with in-context examples and GRPO. Trained on Mandarin and English, it evaluates transfer to Arabic without Arabic MDD training.  x-mdd https://arxiv.org/abs/2610.23079 voice speech singing Corresponding author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="corresponding" title="Corresponding author"></span><span>arXiv</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/abs/2610.23079">X-MDD: LLM-Based Mispronunciation Detection and Diagnosis for Unseen Languages with Canonical References</a> <span class="pub-new">New</span></h4>
-        <p class="pub-authors">Xintong Wang, <b>Junchuan Zhao</b>†, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/abs/2610.23079" data-kind="paper">Paper</a>
-          <details class="pub-more">
-            <summary>Overview</summary>
-            <p>A multilingual pronunciation diagnosis model that combines canonical speech and phone references with in-context examples and GRPO. Trained on Mandarin and English, it evaluates transfer to Arabic without Arabic MDD training.</p>
-          </details>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@misc{wang2026xmdd,
-  title         = {X-MDD: LLM-Based Mispronunciation Detection and Diagnosis for Unseen Languages with Canonical References},
-  author        = {Xintong Wang and Junchuan Zhao and Ye Wang},
-  year          = {2026},
-  eprint        = {2610.23079},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.SD},
-  doi           = {10.48550/arXiv.2610.23079},
-  url           = {https://arxiv.org/abs/2610.23079}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for X-MDD: LLM-Based Mispronunciation Detection and Diagnosis for Unseen Languages with Canonical References">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="edict" data-categories="speech" data-role="first" data-search="Edit Who Speaks, Control How They Speak: Global Timbre Editing and Local Instruction Control for TTS EDICT Junchuan Zhao, Chenglin Xu, Wei Zeng, Haoyang Li, Yiwen Guo, Ye Wang arXiv preprint, 2026. arXiv 2026 speech EDICT combines reference-based timbre editing with segment-specific expressive instructions, using an edited acoustic reference and KV-cache reconstruction to maintain voice consistency and acoustic continuity. Edits speaker timbre while controlling expression in individual speech segments, preserving voice consistency across an utterance. edict https://arxiv.org/abs/2610.11437 https://danny-nus.github.io/EDICT-demopage/ voice speech singing First author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span>arXiv</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/abs/2610.11437">Edit Who Speaks, Control How They Speak: Global Timbre Editing and Local Instruction Control for TTS</a> <span class="pub-new">New</span></h4>
-        <p class="pub-authors"><b>Junchuan Zhao</b>, Chenglin Xu, Wei Zeng, Haoyang Li, Yiwen Guo, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/abs/2610.11437" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://danny-nus.github.io/EDICT-demopage/" data-kind="demo">Demo</a>
-          <details class="pub-more">
-            <summary>Overview</summary>
-            <p>EDICT combines reference-based timbre editing with segment-specific expressive instructions, using an edited acoustic reference and KV-cache reconstruction to maintain voice consistency and acoustic continuity.</p>
-          </details>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@misc{zhao2026editwhospeaks,
-  title         = {Edit Who Speaks, Control How They Speak: Global Timbre Editing and Local Instruction Control for {TTS}},
-  author        = {Junchuan Zhao and Chenglin Xu and Wei Zeng and Haoyang Li and Yiwen Guo and Ye Wang},
-  year          = {2026},
-  eprint        = {2610.11437},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.SD},
-  doi           = {10.48550/arXiv.2610.11437},
-  url           = {https://arxiv.org/abs/2610.11437}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for Edit Who Speaks, Control How They Speak: Global Timbre Editing and Local Instruction Control for TTS">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="preference-optimization-nv" data-categories="speech" data-role="coauthor" data-search="Preference Optimization for Non-Verbal Vocalization Synthesis  Haoyang Li, Chenglin Xu, Junchuan Zhao, Yuang Cao, Liumeng Xue, Yiwen Guo, Eng Siong Chng IEEE Signal Processing Letters (SPL), 2026. IEEE SPL 2026 speech A study of preference signals, pair construction, and DPO objectives for non-verbal vocalization synthesis, introducing a non-verbal-aware character error rate to balance vocalization realization and lexical accuracy.  preference-optimization-nv https://arxiv.org/abs/2608.24163 voice speech singing Co-author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="coauthor" title="Co-author"></span><span>IEEE SPL</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/abs/2608.24163">Preference Optimization for Non-Verbal Vocalization Synthesis</a> <span class="pub-new">New</span></h4>
-        <p class="pub-authors">Haoyang Li, Chenglin Xu, <b>Junchuan Zhao</b>, Yuang Cao, Liumeng Xue, Yiwen Guo, Eng Siong Chng</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/abs/2608.24163" data-kind="paper">Paper</a>
-          <details class="pub-more">
-            <summary>Overview</summary>
-            <p>A study of preference signals, pair construction, and DPO objectives for non-verbal vocalization synthesis, introducing a non-verbal-aware character error rate to balance vocalization realization and lexical accuracy.</p>
-          </details>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@article{li2026preferenceoptimization,
-  title         = {Preference Optimization for Non-Verbal Vocalization Synthesis},
-  author        = {Haoyang Li and Chenglin Xu and Junchuan Zhao and Yuang Cao and Liumeng Xue and Yiwen Guo and Eng Siong Chng},
-  journal       = {IEEE Signal Processing Letters},
-  year          = {2026},
-  url           = {https://arxiv.org/abs/2608.24163}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for Preference Optimization for Non-Verbal Vocalization Synthesis">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="joycent" data-categories="speech" data-role="coauthor" data-search="Joycent: Multi-Accent TTS via Disentangled Accent Modeling and Layer-Specific Conditioning Joycent Xintong Wang, Junchuan Zhao, Ye Wang arXiv preprint, 2026. arXiv 2026 speech A diffusion-based TTS framework for controlling accent while preserving speaker identity. It learns speaker-disentangled accent representations and applies accent and speaker conditioning at different encoder layers, including cross-accent synthesis with separate reference prompts.  joycent https://arxiv.org/abs/2606.16417 https://oshindow.github.io/joycent/ voice speech singing Co-author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="coauthor" title="Co-author"></span><span>arXiv</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/abs/2606.16417">Joycent: Multi-Accent TTS via Disentangled Accent Modeling and Layer-Specific Conditioning</a></h4>
-        <p class="pub-authors">Xintong Wang, <b>Junchuan Zhao</b>, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/abs/2606.16417" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://oshindow.github.io/joycent/" data-kind="demo">Demo</a>
-          <details class="pub-more">
-            <summary>Overview</summary>
-            <p>A diffusion-based TTS framework for controlling accent while preserving speaker identity. It learns speaker-disentangled accent representations and applies accent and speaker conditioning at different encoder layers, including cross-accent synthesis with separate reference prompts.</p>
-          </details>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@misc{wang2026joycent,
-  title         = {Joycent: Multi-Accent TTS via Disentangled Accent Modeling and Layer-Specific Conditioning},
-  author        = {Xintong Wang and Junchuan Zhao and Ye Wang},
-  year          = {2026},
-  eprint        = {2606.16417},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.SD},
-  doi           = {10.48550/arXiv.2606.16417},
-  url           = {https://arxiv.org/abs/2606.16417}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for Joycent: Multi-Accent TTS via Disentangled Accent Modeling and Layer-Specific Conditioning">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="personagest" data-categories="human" data-role="first" data-search="PersonaGest: Personalized Co-Speech Gesture Generation with Semantic-Guided Hierarchical Motion Representation PersonaGest Junchuan Zhao*, Qifan Liang*, Ye Wang arXiv preprint, 2026. arXiv 2026 human  Generates co-speech gestures in a person&#x27;s own style from a short motion prompt, using a hierarchical RVQ motion representation. personagest https://arxiv.org/pdf/2605.07252v1 https://danny-nus.github.io/PersonaGest/ human motion animation gesture face First author">
-      <p class="pub-venue"><span class="note-mark" data-cat="human" data-role="first" title="First author"></span><span>arXiv</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/pdf/2605.07252v1">PersonaGest: Personalized Co-Speech Gesture Generation with Semantic-Guided Hierarchical Motion Representation</a></h4>
-        <p class="pub-authors"><b>Junchuan Zhao</b>*, Qifan Liang*, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/pdf/2605.07252v1" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://danny-nus.github.io/PersonaGest/" data-kind="demo">Demo</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@misc{zhao2026personagest,
-  title         = {{PersonaGest}: Personalized Co-Speech Gesture Generation with Semantic-Guided Hierarchical Motion Representation},
-  author        = {Junchuan Zhao and Qifan Liang and Ye Wang},
-  year          = {2026},
-  eprint        = {2605.07252},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.GR},
-  doi           = {10.48550/arXiv.2605.07252},
-  url           = {https://arxiv.org/abs/2605.07252}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for PersonaGest: Personalized Co-Speech Gesture Generation with Semantic-Guided Hierarchical Motion Representation">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="mspooftts" data-categories="speech" data-role="first" data-search="MSpoofTTS: Multi-Resolution Spoof-Guided Inference for Discrete Speech Synthesis MSpoofTTS Junchuan Zhao*, Minh Duc Vu*, Ye Wang Interspeech, 2026. Interspeech 2026 speech  Spoof detectors at several token resolutions steer the decoding of a discrete speech synthesizer at inference time, without retraining it. mspooftts https://arxiv.org/pdf/2603.05373 https://danny-nus.github.io/MSpoofTTS.github.io/ https://github.com/Danny-NUS/MSpoofTTS voice speech singing First author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span>Interspeech</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/pdf/2603.05373">MSpoofTTS: Multi-Resolution Spoof-Guided Inference for Discrete Speech Synthesis</a></h4>
-        <p class="pub-authors"><b>Junchuan Zhao</b>*, Minh Duc Vu*, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/pdf/2603.05373" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://danny-nus.github.io/MSpoofTTS.github.io/" data-kind="demo">Demo</a>
-          <a class="pub-link" href="https://github.com/Danny-NUS/MSpoofTTS" data-kind="code">Code</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@inproceedings{zhao26g_interspeech,
-  title     = {{MSpoofTTS: Multi-Resolution Spoof-Guided Inference for Discrete Speech Synthesis}},
-  author    = {Junchuan Zhao and Minh Duc Vu and Ye Wang},
-  year      = {2026},
-  booktitle = {{Interspeech 2026}},
-  pages     = {7441--7446},
-  doi       = {10.21437/Interspeech.2026-2159},
-  issn      = {2958-1796},
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for MSpoofTTS: Multi-Resolution Spoof-Guided Inference for Discrete Speech Synthesis">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="codecflow" data-categories="speech" data-role="cofirst" data-search="CodecFlow: Efficient Bandwidth Extension via Conditional Flow Matching in Neural Codec Latent Space CodecFlow Bowen Zhang*, Junchuan Zhao*, Ian McLoughlin, Ye Wang, A S Madhukumar arXiv preprint, 2026. arXiv 2026 speech   codecflow https://arxiv.org/abs/2603.02022 https://danny-nus.github.io/CodecFlow/ voice speech singing Co-first author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="cofirst" title="Co-first author"></span><span>arXiv</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/abs/2603.02022">CodecFlow: Efficient Bandwidth Extension via Conditional Flow Matching in Neural Codec Latent Space</a></h4>
-        <p class="pub-authors">Bowen Zhang*, <b>Junchuan Zhao</b>*, Ian McLoughlin, Ye Wang, A S Madhukumar</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/abs/2603.02022" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://danny-nus.github.io/CodecFlow/" data-kind="demo">Demo</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@misc{zhang2026codecflow,
-  title         = {{CodecFlow}: Efficient Bandwidth Extension via Conditional Flow Matching in Neural Codec Latent Space},
-  author        = {Bowen Zhang and Junchuan Zhao and Ian McLoughlin and Ye Wang and A S Madhukumar},
-  year          = {2026},
-  eprint        = {2603.02022},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.SD},
-  doi           = {10.48550/arXiv.2603.02022},
-  url           = {https://arxiv.org/abs/2603.02022}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for CodecFlow: Efficient Bandwidth Extension via Conditional Flow Matching in Neural Codec Latent Space">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="ted-tts" data-categories="speech affective" data-role="corresponding" data-search="TED-TTS: Training-Free Intra-Utterance Emotion and Duration Control for Text-to-Speech Synthesis TED-TTS Qifan Liang, Yuansen Liu, Ruixin Wei, Nan Lu, Junchuan Zhao†, Ye Wang ACL Main, 2026. ACL 2026 speech affective  Training-free control of emotion and duration that can change partway through a single utterance. ted-tts https://arxiv.org/pdf/2601.03170 https://simon-leong.github.io/TED-TTS-DemoPage/ https://github.com/Simon-leong/TED-TTS https://huggingface.co/datasets/Chanson-0803/MED-TTS voice speech singing affective emotion Corresponding author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="corresponding" title="Corresponding author"></span><span>ACL</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/pdf/2601.03170">TED-TTS: Training-Free Intra-Utterance Emotion and Duration Control for Text-to-Speech Synthesis</a></h4>
-        <p class="pub-authors">Qifan Liang, Yuansen Liu, Ruixin Wei, Nan Lu, <b>Junchuan Zhao†</b>, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/pdf/2601.03170" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://simon-leong.github.io/TED-TTS-DemoPage/" data-kind="demo">Demo</a>
-          <a class="pub-link" href="https://github.com/Simon-leong/TED-TTS" data-kind="code">Code</a>
-          <a class="pub-link" href="https://huggingface.co/datasets/Chanson-0803/MED-TTS" data-kind="data">Data</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@inproceedings{liang-etal-2026-ted,
-  title         = {{TED}-{TTS}: Training-Free Intra-Utterance Emotion and Duration Control for Text-to-Speech Synthesis},
-  author        = {Liang, Qifan and Liu, Yuansen and Wei, Ruixin and Lu, Nan and Zhao, Junchuan and Wang, Ye},
-  booktitle     = {Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
-  year          = {2026},
-  address       = {San Diego, California, United States},
-  publisher     = {Association for Computational Linguistics},
-  pages         = {23485--23508},
-  doi           = {10.18653/v1/2026.acl-long.1077},
-  url           = {https://aclanthology.org/2026.acl-long.1077/}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for TED-TTS: Training-Free Intra-Utterance Emotion and Duration Control for Text-to-Speech Synthesis">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="ksdiff" data-categories="human" data-role="cofirst" data-search="KSDiff: Keyframe-Augmented Speech-Aware Dual-Path Diffusion for Facial Animation KSDiff Tianle Lyu*, Junchuan Zhao*, Ye Wang ICASSP, 2026. ICASSP 2026 human   ksdiff https://arxiv.org/pdf/2509.20128 https://kincin.github.io/KSDiff/ human motion animation gesture face Co-first author">
-      <p class="pub-venue"><span class="note-mark" data-cat="human" data-role="cofirst" title="Co-first author"></span><span>ICASSP</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/pdf/2509.20128">KSDiff: Keyframe-Augmented Speech-Aware Dual-Path Diffusion for Facial Animation</a></h4>
-        <p class="pub-authors">Tianle Lyu*, <b>Junchuan Zhao</b>*, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/pdf/2509.20128" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://kincin.github.io/KSDiff/" data-kind="demo">Demo</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@inproceedings{lyu2026ksdiff,
-  title         = {{KSDIFF}: Keyframe-Augmented Speech-Aware Dual-Path Diffusion for Facial Animation},
-  author        = {Lyu, Tianle and Zhao, Junchuan and Wang, Ye},
-  booktitle     = {ICASSP 2026 - 2026 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
-  year          = {2026},
-  pages         = {13132--13136},
-  doi           = {10.1109/icassp55912.2026.11465063},
-  url           = {https://doi.org/10.1109/icassp55912.2026.11465063}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for KSDiff: Keyframe-Augmented Speech-Aware Dual-Path Diffusion for Facial Animation">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="inconvad" data-categories="affective" data-role="coauthor" data-search="InconVAD: A Two-Stage Dual-Tower Framework for Multimodal Emotion Inconsistency Detection InconVAD Zongyi Li, Junchuan Zhao, Francis Bu Sung Lee, Andrew Zi Han Yee ICASSP, 2026. ICASSP 2026 affective   inconvad https://arxiv.org/pdf/2509.20140 affective emotion Co-author">
-      <p class="pub-venue"><span class="note-mark" data-cat="affective" data-role="coauthor" title="Co-author"></span><span>ICASSP</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/pdf/2509.20140">InconVAD: A Two-Stage Dual-Tower Framework for Multimodal Emotion Inconsistency Detection</a></h4>
-        <p class="pub-authors">Zongyi Li, <b>Junchuan Zhao</b>, Francis Bu Sung Lee, Andrew Zi Han Yee</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/pdf/2509.20140" data-kind="paper">Paper</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@inproceedings{li2026inconvad,
-  title         = {{InconVAD}: A Two-Stage Dual-Tower Framework for Multimodal Emotion Inconsistency Detection},
-  author        = {Li, Zongyi and Zhao, Junchuan and Lee, Francis Bu Sung and Yee, Andrew Zi Han},
-  booktitle     = {ICASSP 2026 - 2026 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
-  year          = {2026},
-  pages         = {17962--17966},
-  doi           = {10.1109/icassp55912.2026.11460821},
-  url           = {https://doi.org/10.1109/icassp55912.2026.11460821}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for InconVAD: A Two-Stage Dual-Tower Framework for Multimodal Emotion Inconsistency Detection">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="comelsinger" data-categories="speech music" data-role="first" data-search="CoMelSinger: Discrete Token-Based Zero-Shot Singing Synthesis With Structured Melody Control and Guidance CoMelSinger Junchuan Zhao, Wei Zeng, Tianle Lyu, Ye Wang IEEE TASLP, 2026. TASLP 2026 speech music  Zero-shot singing voice synthesis on discrete tokens, with structured melody control and contrastive learning that keeps melody apart from timbre. comelsinger https://arxiv.org/pdf/2509.19883 https://danny-nus.github.io/CoMelSinger/ voice speech singing music audio First author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span>TASLP</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://arxiv.org/pdf/2509.19883">CoMelSinger: Discrete Token-Based Zero-Shot Singing Synthesis With Structured Melody Control and Guidance</a></h4>
-        <p class="pub-authors"><b>Junchuan Zhao</b>, Wei Zeng, Tianle Lyu, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://arxiv.org/pdf/2509.19883" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://danny-nus.github.io/CoMelSinger/" data-kind="demo">Demo</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@article{zhao2026comelsinger,
-  title         = {{CoMelSinger}: Discrete Token-Based Zero-Shot Singing Synthesis With Structured Melody Control and Guidance},
-  author        = {Zhao, Junchuan and Zeng, Wei and Lyu, Tianle and Wang, Ye},
-  journal       = {IEEE Transactions on Audio, Speech and Language Processing},
-  year          = {2026},
-  volume        = {34},
-  pages         = {1374--1387},
-  doi           = {10.1109/taslpro.2026.3664643},
-  url           = {https://doi.org/10.1109/taslpro.2026.3664643}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for CoMelSinger: Discrete Token-Based Zero-Shot Singing Synthesis With Structured Melody Control and Guidance">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="jointpianist" data-categories="music" data-role="coauthor" data-search="Bridging Piano Transcription and Rendering via Disentangled Score Content and Style JointPianist Wei Zeng, Junchuan Zhao, Ye Wang ICLR, 2026. ICLR 2026 music  Connects piano transcription and rendering by separating score content from performance style. jointpianist https://openreview.net/pdf?id=173Pq3F31r https://jointpianist.github.io/epr-apt/ music audio Co-author">
-      <p class="pub-venue"><span class="note-mark" data-cat="music" data-role="coauthor" title="Co-author"></span><span>ICLR</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://openreview.net/pdf?id=173Pq3F31r">Bridging Piano Transcription and Rendering via Disentangled Score Content and Style</a></h4>
-        <p class="pub-authors">Wei Zeng, <b>Junchuan Zhao</b>, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://openreview.net/pdf?id=173Pq3F31r" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://jointpianist.github.io/epr-apt/" data-kind="demo">Demo</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@inproceedings{ICLR2026_97005e2b,
- author = {Zeng, Wei and Zhao, Junchuan and Wang, Ye},
- booktitle = {International Conference on Learning Representations},
- editor = {C. Vondrick and B. Hariharan and C. Raffel and L. Pinto and D. Yang and A. Faust},
- pages = {93485--93512},
- title = {Bridging Piano Transcription and Rendering via Disentangled Score Content and Style},
- url = {https://proceedings.iclr.cc/paper_files/paper/2026/file/97005e2b425c93015a91c312ba5c5298-Paper-Conference.pdf},
- volume = {2026},
- year = {2026}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for Bridging Piano Transcription and Rendering via Disentangled Score Content and Style">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-  </div>
-</section>
-<section class="year-group" data-year="2025" aria-label="Publications from 2025">
-  <h3 class="year-label">2025</h3>
-  <div class="year-papers">
-    <article class="pub" id="pace" data-categories="speech" data-role="first" data-search="Prosody-Adaptable Audio Codecs for Zero-Shot Voice Conversion via In-Context Learning PACE Junchuan Zhao*, Xintong Wang*, Ye Wang Interspeech, 2025. Interspeech 2025 speech  Converts speech to a new voice with adaptable prosody, using audio codecs and in-context learning. pace https://www.isca-archive.org/interspeech_2025/zhao25d_interspeech.pdf voice speech singing First author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span>Interspeech</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://www.isca-archive.org/interspeech_2025/zhao25d_interspeech.pdf">Prosody-Adaptable Audio Codecs for Zero-Shot Voice Conversion via In-Context Learning</a></h4>
-        <p class="pub-authors"><b>Junchuan Zhao*</b>, Xintong Wang*, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://www.isca-archive.org/interspeech_2025/zhao25d_interspeech.pdf" data-kind="paper">Paper</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@inproceedings{zhao2025pace,
-  title         = {Prosody-Adaptable Audio Codecs for Zero-Shot Voice Conversion via In-Context Learning},
-  author        = {Zhao, Junchuan and Wang, Xintong and Wang, Ye},
-  booktitle     = {Interspeech 2025},
-  year          = {2025},
-  pages         = {4893--4897},
-  doi           = {10.21437/interspeech.2025-464},
-  url           = {https://doi.org/10.21437/interspeech.2025-464}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for Prosody-Adaptable Audio Codecs for Zero-Shot Voice Conversion via In-Context Learning">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-    <article class="pub" id="spsinger" data-categories="speech" data-role="first" data-search="SPSinger: Multi-Singer Singing Voice Synthesis with Short Reference Prompt SPSinger Junchuan Zhao, Low Qi Hong Chetwin, Ye Wang ICASSP, 2025. ICASSP 2025 speech   spsinger https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=10888907 https://danny-nus.github.io/SPSinger/ voice speech singing First author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span>ICASSP</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=10888907">SPSinger: Multi-Singer Singing Voice Synthesis with Short Reference Prompt</a></h4>
-        <p class="pub-authors"><b>Junchuan Zhao</b>, Low Qi Hong Chetwin, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=10888907" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://danny-nus.github.io/SPSinger/" data-kind="demo">Demo</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@inproceedings{zhao2025spsinger,
-  title         = {{SPSinger}: Multi-Singer Singing Voice Synthesis with Short Reference Prompt},
-  author        = {Zhao, Junchuan and Low, Chetwin and Wang, Ye},
-  booktitle     = {ICASSP 2025 - 2025 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
-  year          = {2025},
-  pages         = {1--5},
-  doi           = {10.1109/icassp49660.2025.10888907},
-  url           = {https://doi.org/10.1109/icassp49660.2025.10888907}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for SPSinger: Multi-Singer Singing Voice Synthesis with Short Reference Prompt">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-  </div>
-</section>
-<section class="year-group" data-year="2024" aria-label="Publications from 2024">
-  <h3 class="year-label">2024</h3>
-  <div class="year-papers">
-    <article class="pub" id="sintechsvs" data-categories="speech" data-role="first" data-search="SinTechSVS: A Singing Technique Controllable Singing Voice Synthesis System SinTechSVS Junchuan Zhao, Low Qi Hong Chetwin, Ye Wang IEEE/ACM TASLP, 2024. TASLP 2024 speech  A singing voice synthesis system whose singing techniques can be set by hand or recommended from the music score. sintechsvs https://ieeexplore.ieee.org/document/10509739 https://danny-nus.github.io/SinTechSVS/ https://huggingface.co/datasets/Chanson-0803/SinTechSVS-singing-technique-annotation voice speech singing First author">
-      <p class="pub-venue"><span class="note-mark" data-cat="speech" data-role="first" title="First author"></span><span>TASLP</span></p>
-      <div class="pub-body">
-        <h4 class="pub-title"><a href="https://ieeexplore.ieee.org/document/10509739">SinTechSVS: A Singing Technique Controllable Singing Voice Synthesis System</a></h4>
-        <p class="pub-authors"><b>Junchuan Zhao</b>, Low Qi Hong Chetwin, Ye Wang</p>
-        <div class="pub-links">
-          <a class="pub-link" href="https://ieeexplore.ieee.org/document/10509739" data-kind="paper">Paper</a>
-          <a class="pub-link" href="https://danny-nus.github.io/SinTechSVS/" data-kind="demo">Demo</a>
-          <a class="pub-link" href="https://huggingface.co/datasets/Chanson-0803/SinTechSVS-singing-technique-annotation" data-kind="data">Data</a>
-          <details class="pub-more pub-cite">
-            <summary>BibTeX</summary>
-            <div class="cite-panel">
-              <pre><code>@article{zhao2024sintechsvs,
-  title         = {{SinTechSVS}: A Singing Technique Controllable Singing Voice Synthesis System},
-  author        = {Zhao, Junchuan and Chetwin, Low Qi Hong and Wang, Ye},
-  journal       = {IEEE/ACM Transactions on Audio, Speech, and Language Processing},
-  year          = {2024},
-  volume        = {32},
-  pages         = {2641--2653},
-  doi           = {10.1109/taslp.2024.3394769},
-  url           = {https://doi.org/10.1109/taslp.2024.3394769}
-}</code></pre>
-              <button class="copy-citation" type="button" hidden aria-label="Copy BibTeX for SinTechSVS: A Singing Technique Controllable Singing Voice Synthesis System">Copy</button>
-            </div>
-          </details>
-        </div>
-      </div>
-    </article>
-  </div>
-</section>
-<!-- PUBLICATIONS:END -->
-        </div>
-        <div class="pub-empty" id="paperEmpty" hidden>
-          <p>No papers match that search.</p>
-          <button type="button" id="resetPapers">Clear search and filters</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="news" aria-labelledby="news-title">
-      <div class="wrap narrow">
-        <h2 class="section-title" id="news-title"><span class="sec-num">III</span>News</h2>
-        <div class="news-panel" tabindex="0" role="group" aria-label="All news, newest first. Scroll for earlier items.">
-          <ul class="news">
-            <li data-note="Two papers at AAAI 2027"><time datetime="2026-12">Dec 2026</time><p>Two papers accepted at AAAI 2027: <a href="#anyband">AnyBand</a> and <a href="#remix-the-timbre">Remix the Timbre</a>.</p></li>
-            <li data-note="Non-verbal vocalization paper in IEEE SPL"><time datetime="2026-12">Dec 2026</time><p>A paper on <a href="#preference-optimization-nv">non-verbal vocalization synthesis</a> accepted at <a href="https://signalprocessingsociety.org/publications-resources/ieee-signal-processing-letters">IEEE Signal Processing Letters</a>.</p></li>
-            <li data-note="MSpoofTTS at Interspeech 2026"><time datetime="2026-06">Jun 2026</time><p><a href="#mspooftts">MSpoofTTS</a> accepted at Interspeech 2026.</p></li>
-            <li data-note="Joined Tencent as a research intern"><time datetime="2026-05">May 2026</time><p>Joined Tencent in Singapore as a research intern in speech synthesis.</p></li>
-            <li data-note="TED-TTS at ACL 2026"><time datetime="2026-04">Apr 2026</time><p><a href="#ted-tts">TED-TTS</a> accepted at the ACL 2026 main conference.</p></li>
-            <li data-note="CoMelSinger in IEEE TASLP"><time datetime="2026-02">Feb 2026</time><p><a href="#comelsinger">CoMelSinger</a> accepted at IEEE TASLP.</p></li>
-            <li><time datetime="2026-02">Feb 2026</time><p>A paper on <a href="#jointpianist">piano transcription and rendering</a> accepted at ICLR 2026.</p></li>
-            <li><time datetime="2026-01">Jan 2026</time><p>Two papers accepted at ICASSP 2026: <a href="#ksdiff">KSDiff</a> and <a href="#inconvad">InconVAD</a>.</p></li>
-            <li><time datetime="2025-05">May 2025</time><p>A paper on <a href="#pace">prosody-adaptable audio codecs</a> accepted at Interspeech 2025.</p></li>
-            <li><time datetime="2025-01">Jan 2025</time><p>Selected for the SoC Teaching Fellowship Scheme.</p></li>
-            <li><time datetime="2024-12">Dec 2024</time><p><a href="#spsinger">SPSinger</a> accepted at ICASSP 2025.</p></li>
-            <li><time datetime="2024-04">Apr 2024</time><p><a href="#sintechsvs">SinTechSVS</a> accepted at IEEE/ACM TASLP.</p></li>
-            <li><time datetime="2024-01">Jan 2024</time><p>Started my Ph.D. in the Sound and Music Computing Lab at NUS.</p></li>
-            <li><time datetime="2023-12">Dec 2023</time><p>Received my Master's degree from NUS.</p></li>
-            <li><time datetime="2023-06">Jun 2023</time><p>Joined THUNLP Lab as a research intern.</p></li>
-            <li><time datetime="2023-01">Jan 2023</time><p>Joined the SMC Lab as a student researcher.</p></li>
-            <li><time datetime="2022-06">Jun 2022</time><p>Received my Bachelor's degree from Beijing University of Posts and Telecommunications.</p></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="about" aria-labelledby="about-title">
-      <div class="wrap">
-        <h2 class="section-title" id="about-title"><span class="sec-num">IV</span>About</h2>
-        <div class="about">
-          <div class="about-text">
-            <p>I am a Ph.D. student at the <a href="https://www.comp.nus.edu.sg/">School of Computing</a>, <a
-                href="https://www.nus.edu.sg/">National University of Singapore</a>, advised by Prof. <a
-                href="https://www.comp.nus.edu.sg/cs/people/wangye/">Ye Wang</a> in the <a
-                href="https://smcnus.comp.nus.edu.sg/">Sound and Music Computing Lab</a>. I build generative models for
+      <div class="read-links"><a class="pill" href="mailto:junchuan@comp.nus.edu.sg">Email</a><a class="pill" href="https://scholar.google.com/citations?hl=en&amp;user=l0xiNjYAAAAJ">Google Scholar</a><a class="pill" href="https://github.com/Danny-NUS/">GitHub</a><a class="pill" href="assets/files/CV-junchuan.pdf?v=20261202.2">CV</a></div>
+      <section id="read-about"><h2>About</h2><img class="portrait" src="house/img/portrait.webp" alt="Portrait of Junchuan Zhao" width="96" height="96"><p>I am a Ph.D. student at the <a href="https://www.comp.nus.edu.sg/">School of Computing</a>, <a href="https://www.nus.edu.sg/">National University of Singapore</a>, advised by Prof. <a href="https://www.comp.nus.edu.sg/cs/people/wangye/">Ye Wang</a> in the <a href="https://smcnus.comp.nus.edu.sg/">Sound and Music Computing Lab</a>. I build generative models for
               speech, singing, music and human motion, and I care most about control: letting people steer
-              expression, style and timing in what a model makes.</p>
-          </div>
-          <dl class="facts">
-            <div><dt>Advisor</dt><dd>Prof. Ye Wang</dd></div>
-            <div><dt>Internships</dt><dd>Tencent, speech synthesis (2026)<br>THUNLP Lab (2023)</dd></div>
-            <div><dt>Education</dt><dd>Ph.D., NUS (since 2024)<br>Master's, NUS (2023)<br>Bachelor's, BUPT (2022)</dd></div>
-          </dl>
-        </div>
+              expression, style and timing in what a model makes.</p><dl class="facts"><div><dt>Advisor</dt><dd>Prof. Ye Wang</dd></div><div><dt>Internships</dt><dd>Tencent, speech synthesis (2026)<br>THUNLP Lab (2023)</dd></div><div><dt>Education</dt><dd>Ph.D., NUS (since 2024)<br>Master's, NUS (2023)<br>Bachelor's, BUPT (2022)</dd></div></dl>
+    <p class="row"><a class="pill strong" href="https://danny-nus.github.io/assets/files/CV-junchuan.pdf">Open the CV</a></p></section>
+      <section id="read-news"><h2>News</h2><ol class="news"><li><time datetime="2026-12">Dec 2026</time><div>Named on the NUS Computing <a href="https://www.comp.nus.edu.sg/cug/honour/tutors/">Honour List of Student Tutors</a> for AY2025/26, for CS3244 and CS4347/CS5647.</div></li><li><time datetime="2026-12">Dec 2026</time><div>Two papers accepted at AAAI 2027: <a href="#anyband">AnyBand</a> and <a href="#remix-the-timbre">Remix the Timbre</a>.</div></li><li><time datetime="2026-12">Dec 2026</time><div>A paper on <a href="#preference-optimization-nv">non-verbal vocalization synthesis</a> accepted at <a href="https://signalprocessingsociety.org/publications-resources/ieee-signal-processing-letters">IEEE Signal Processing Letters</a>.</div></li><li><time datetime="2026-06">Jun 2026</time><div><a href="#mspooftts">MSpoofTTS</a> accepted at Interspeech 2026.</div></li><li><time datetime="2026-05">May 2026</time><div>Joined Tencent in Singapore as a research intern in speech synthesis.</div></li><li><time datetime="2026-04">Apr 2026</time><div><a href="#ted-tts">TED-TTS</a> accepted at the ACL 2026 main conference.</div></li><li><time datetime="2026-02">Feb 2026</time><div><a href="#comelsinger">CoMelSinger</a> accepted at IEEE TASLP.</div></li><li><time datetime="2026-02">Feb 2026</time><div>A paper on <a href="#jointpianist">piano transcription and rendering</a> accepted at ICLR 2026.</div></li><li><time datetime="2026-01">Jan 2026</time><div>Two papers accepted at ICASSP 2026: <a href="#ksdiff">KSDiff</a> and <a href="#inconvad">InconVAD</a>.</div></li><li><time datetime="2025-05">May 2025</time><div>A paper on <a href="#pace">prosody-adaptable audio codecs</a> accepted at Interspeech 2025.</div></li><li><time datetime="2025-01">Jan 2025</time><div>Selected for the SoC Teaching Fellowship Scheme.</div></li><li><time datetime="2024-12">Dec 2024</time><div><a href="#spsinger">SPSinger</a> accepted at ICASSP 2025.</div></li><li><time datetime="2024-04">Apr 2024</time><div><a href="#sintechsvs">SinTechSVS</a> accepted at IEEE/ACM TASLP.</div></li><li><time datetime="2024-01">Jan 2024</time><div>Started my Ph.D. in the Sound and Music Computing Lab at NUS.</div></li><li><time datetime="2023-12">Dec 2023</time><div>Received my Master's degree from NUS.</div></li><li><time datetime="2023-06">Jun 2023</time><div>Joined THUNLP Lab as a research intern.</div></li><li><time datetime="2023-01">Jan 2023</time><div>Joined the SMC Lab as a student researcher.</div></li><li><time datetime="2022-06">Jun 2022</time><div>Received my Bachelor's degree from Beijing University of Posts and Telecommunications.</div></li></ol></section>
+      <section id="read-papers"><h2>Publications</h2><ol class="recs"><li class="rec" data-id="anyband">
+      
+      <div class="rec-body"><p class="rec-title">AnyBand</p>
+      <p class="rec-meta">AAAI, 2027 · First author</p>
+      <p class="rec-full">AnyBand: Unified Multi-Bandwidth Speech Extension via Frequency-Aware In-Context Spectral Infilling</p>
+      <p class="rec-blurb">Restores the missing high band of speech from any input bandwidth with a single model, by treating extension as in-context spectral infilling.</p>
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/pdf/2608.00572">Paper</a><a class="pill" href="https://danny-nus.github.io/AnyBand-DemoPage/">Demo</a></p></div></li><li class="rec" data-id="remix-the-timbre">
+      
+      <div class="rec-body"><p class="rec-title">Remix the Timbre</p>
+      <p class="rec-meta">AAAI, 2027 · Corresponding author</p>
+      <p class="rec-full">Remix the Timbre: Diffusion-Based Style Transfer Across Polyphonic Stems</p>
+      
+      <p class="rec-cats"><span class="cat" data-cat="music">Music &amp; audio</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/pdf/2605.09259">Paper</a><a class="pill" href="https://mixturett.github.io/Mixture_TT/">Demo</a></p></div></li><li class="rec" data-id="expert-supervision-tts">
+      
+      <div class="rec-body"><p class="rec-title">Does Expert Supervision Improve Text-to-Speech? An Empirical Study of Preference Optimization <span class="new">New</span></p>
+      <p class="rec-meta">arXiv preprint, 2026 · Co-first author</p>
+      
+      <p class="rec-blurb">An empirical study of expert-guided TTS preference optimization across two student models, real and synthetic speech, and direct and bridge supervision.</p>
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/abs/2610.25292">Paper</a></p></div></li><li class="rec" data-id="x-mdd">
+      
+      <div class="rec-body"><p class="rec-title">X-MDD <span class="new">New</span></p>
+      <p class="rec-meta">arXiv preprint, 2026 · Corresponding author</p>
+      <p class="rec-full">X-MDD: LLM-Based Mispronunciation Detection and Diagnosis for Unseen Languages with Canonical References</p>
+      <p class="rec-blurb">A multilingual pronunciation diagnosis model that combines canonical speech and phone references with in-context examples and GRPO.</p>
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/abs/2610.23079">Paper</a></p></div></li><li class="rec" data-id="edict">
+      
+      <div class="rec-body"><p class="rec-title">EDICT <span class="new">New</span></p>
+      <p class="rec-meta">arXiv preprint, 2026 · First author</p>
+      <p class="rec-full">Edit Who Speaks, Control How They Speak: Global Timbre Editing and Local Instruction Control for TTS</p>
+      <p class="rec-blurb">Edits speaker timbre while controlling expression in individual speech segments, preserving voice consistency across an utterance.</p>
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/abs/2610.11437">Paper</a><a class="pill" href="https://danny-nus.github.io/EDICT-demopage/">Demo</a></p></div></li><li class="rec" data-id="preference-optimization-nv">
+      
+      <div class="rec-body"><p class="rec-title">Preference Optimization for Non-Verbal Vocalization Synthesis <span class="new">New</span></p>
+      <p class="rec-meta">IEEE Signal Processing Letters (SPL), 2026 · Co-author</p>
+      
+      <p class="rec-blurb">A study of preference signals, pair construction, and DPO objectives for non-verbal vocalization synthesis, introducing a non-verbal-aware character error rate to balance vocalization realization and lexical accuracy.</p>
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/abs/2608.24163">Paper</a></p></div></li><li class="rec" data-id="joycent">
+      
+      <div class="rec-body"><p class="rec-title">Joycent</p>
+      <p class="rec-meta">arXiv preprint, 2026 · Co-author</p>
+      <p class="rec-full">Joycent: Multi-Accent TTS via Disentangled Accent Modeling and Layer-Specific Conditioning</p>
+      <p class="rec-blurb">A diffusion-based TTS framework for controlling accent while preserving speaker identity.</p>
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/abs/2606.16417">Paper</a><a class="pill" href="https://oshindow.github.io/joycent/">Demo</a></p></div></li><li class="rec" data-id="personagest">
+      
+      <div class="rec-body"><p class="rec-title">PersonaGest</p>
+      <p class="rec-meta">arXiv preprint, 2026 · First author</p>
+      <p class="rec-full">PersonaGest: Personalized Co-Speech Gesture Generation with Semantic-Guided Hierarchical Motion Representation</p>
+      <p class="rec-blurb">Generates co-speech gestures in a person's own style from a short motion prompt, using a hierarchical RVQ motion representation.</p>
+      <p class="rec-cats"><span class="cat" data-cat="human">Human animation</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/pdf/2605.07252v1">Paper</a><a class="pill" href="https://danny-nus.github.io/PersonaGest/">Demo</a></p></div></li><li class="rec" data-id="mspooftts">
+      
+      <div class="rec-body"><p class="rec-title">MSpoofTTS</p>
+      <p class="rec-meta">Interspeech, 2026 · First author</p>
+      <p class="rec-full">MSpoofTTS: Multi-Resolution Spoof-Guided Inference for Discrete Speech Synthesis</p>
+      <p class="rec-blurb">Spoof detectors at several token resolutions steer the decoding of a discrete speech synthesizer at inference time, without retraining it.</p>
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/pdf/2603.05373">Paper</a><a class="pill" href="https://danny-nus.github.io/MSpoofTTS.github.io/">Demo</a><a class="pill" href="https://github.com/Danny-NUS/MSpoofTTS">Code</a></p></div></li><li class="rec" data-id="codecflow">
+      
+      <div class="rec-body"><p class="rec-title">CodecFlow</p>
+      <p class="rec-meta">arXiv preprint, 2026 · Co-first author</p>
+      <p class="rec-full">CodecFlow: Efficient Bandwidth Extension via Conditional Flow Matching in Neural Codec Latent Space</p>
+      
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/abs/2603.02022">Paper</a><a class="pill" href="https://danny-nus.github.io/CodecFlow/">Demo</a></p></div></li><li class="rec" data-id="ted-tts">
+      
+      <div class="rec-body"><p class="rec-title">TED-TTS</p>
+      <p class="rec-meta">ACL Main, 2026 · Corresponding author</p>
+      <p class="rec-full">TED-TTS: Training-Free Intra-Utterance Emotion and Duration Control for Text-to-Speech Synthesis</p>
+      <p class="rec-blurb">Training-free control of emotion and duration that can change partway through a single utterance.</p>
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span><span class="cat" data-cat="affective">Affective</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/pdf/2601.03170">Paper</a><a class="pill" href="https://simon-leong.github.io/TED-TTS-DemoPage/">Demo</a><a class="pill" href="https://github.com/Simon-leong/TED-TTS">Code</a><a class="pill" href="https://huggingface.co/datasets/Chanson-0803/MED-TTS">Data</a></p></div></li><li class="rec" data-id="ksdiff">
+      
+      <div class="rec-body"><p class="rec-title">KSDiff</p>
+      <p class="rec-meta">ICASSP, 2026 · Co-first author</p>
+      <p class="rec-full">KSDiff: Keyframe-Augmented Speech-Aware Dual-Path Diffusion for Facial Animation</p>
+      
+      <p class="rec-cats"><span class="cat" data-cat="human">Human animation</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/pdf/2509.20128">Paper</a><a class="pill" href="https://kincin.github.io/KSDiff/">Demo</a></p></div></li><li class="rec" data-id="inconvad">
+      
+      <div class="rec-body"><p class="rec-title">InconVAD</p>
+      <p class="rec-meta">ICASSP, 2026 · Co-author</p>
+      <p class="rec-full">InconVAD: A Two-Stage Dual-Tower Framework for Multimodal Emotion Inconsistency Detection</p>
+      
+      <p class="rec-cats"><span class="cat" data-cat="affective">Affective</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/pdf/2509.20140">Paper</a></p></div></li><li class="rec" data-id="comelsinger">
+      
+      <div class="rec-body"><p class="rec-title">CoMelSinger</p>
+      <p class="rec-meta">IEEE TASLP, 2026 · First author</p>
+      <p class="rec-full">CoMelSinger: Discrete Token-Based Zero-Shot Singing Synthesis With Structured Melody Control and Guidance</p>
+      <p class="rec-blurb">Zero-shot singing voice synthesis on discrete tokens, with structured melody control and contrastive learning that keeps melody apart from timbre.</p>
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span><span class="cat" data-cat="music">Music &amp; audio</span></p><p class="rec-links"><a class="pill" href="https://arxiv.org/pdf/2509.19883">Paper</a><a class="pill" href="https://danny-nus.github.io/CoMelSinger/">Demo</a></p></div></li><li class="rec" data-id="jointpianist">
+      
+      <div class="rec-body"><p class="rec-title">JointPianist</p>
+      <p class="rec-meta">ICLR, 2026 · Co-author</p>
+      <p class="rec-full">Bridging Piano Transcription and Rendering via Disentangled Score Content and Style</p>
+      <p class="rec-blurb">Connects piano transcription and rendering by separating score content from performance style.</p>
+      <p class="rec-cats"><span class="cat" data-cat="music">Music &amp; audio</span></p><p class="rec-links"><a class="pill" href="https://openreview.net/pdf?id=173Pq3F31r">Paper</a><a class="pill" href="https://jointpianist.github.io/epr-apt/">Demo</a></p></div></li><li class="rec" data-id="pace">
+      
+      <div class="rec-body"><p class="rec-title">PACE</p>
+      <p class="rec-meta">Interspeech, 2025 · First author</p>
+      <p class="rec-full">Prosody-Adaptable Audio Codecs for Zero-Shot Voice Conversion via In-Context Learning</p>
+      <p class="rec-blurb">Converts speech to a new voice with adaptable prosody, using audio codecs and in-context learning.</p>
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span></p><p class="rec-links"><a class="pill" href="https://www.isca-archive.org/interspeech_2025/zhao25d_interspeech.pdf">Paper</a></p></div></li><li class="rec" data-id="spsinger">
+      
+      <div class="rec-body"><p class="rec-title">SPSinger</p>
+      <p class="rec-meta">ICASSP, 2025 · First author</p>
+      <p class="rec-full">SPSinger: Multi-Singer Singing Voice Synthesis with Short Reference Prompt</p>
+      
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span></p><p class="rec-links"><a class="pill" href="https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=10888907">Paper</a><a class="pill" href="https://danny-nus.github.io/SPSinger/">Demo</a></p></div></li><li class="rec" data-id="sintechsvs">
+      
+      <div class="rec-body"><p class="rec-title">SinTechSVS</p>
+      <p class="rec-meta">IEEE/ACM TASLP, 2024 · First author</p>
+      <p class="rec-full">SinTechSVS: A Singing Technique Controllable Singing Voice Synthesis System</p>
+      <p class="rec-blurb">A singing voice synthesis system whose singing techniques can be set by hand or recommended from the music score.</p>
+      <p class="rec-cats"><span class="cat" data-cat="speech">Voice</span></p><p class="rec-links"><a class="pill" href="https://ieeexplore.ieee.org/document/10509739">Paper</a><a class="pill" href="https://danny-nus.github.io/SinTechSVS/">Demo</a><a class="pill" href="https://huggingface.co/datasets/Chanson-0803/SinTechSVS-singing-technique-annotation">Data</a></p></div></li></ol></section>
+      <section id="read-music"><h2>Music</h2><p>Music came first. I studied classical piano from the age of four, conducted the AiYue Chorus at BUPT,
+              and now sing jazz and R&amp;B with the NUS Jazz Band.</p><p><a href="https://danny-musician.github.io/">More on my music page</a></p><ol class="program"><li><a href="https://www.youtube.com/watch?v=AgjyXCLFIxc"><span class="piece">Alice in Wonderland</span><span class="where">Jazzin' through the Arco and Romántico 2026</span></a></li><li><a href="https://www.youtube.com/watch?v=FtE3KUkoJIU"><span class="piece">Night and Day</span><span class="where">Jazzin' through the Arco and Romántico 2026</span></a></li><li><a href="https://www.youtube.com/watch?v=9rdO3ElhPFo&amp;list=PLM3XESvI4diw&amp;index=15"><span class="piece">Quiet Storm</span><span class="where">Jazzin' through the Arco and Romántico 2026</span></a></li><li><a href="https://www.youtube.com/watch?v=y5mh_jooNE0&amp;list=PLIT5TPmY3gWxV5Itivjf5kH055JmJ1YNw&amp;index=13"><span class="piece">A Nightingale Sang in Berkeley Square</span><span class="where">Swingin' in the Rain 2025</span></a></li><li><a href="https://youtu.be/fUPHn0KbtuY"><span class="piece">Valerie</span><span class="where">SMC Concert 2023</span></a></li><li><a href="https://youtu.be/5dhDzMNkP0U"><span class="piece">Beach, with a SinTechSVS demo</span><span class="where">SMC Concert 2023</span></a></li><li><a href="https://www.youtube.com/watch?v=DNtlf3SLGcc&amp;list=PLIT5TPmY3gWzgTYVx3xSriWrjkjACylcE&amp;index=17"><span class="piece">Home At Last</span><span class="where">I've Got Rhythm! 2023</span></a></li><li><a href="https://www.bilibili.com/video/BV1hG411F7zX/"><span class="piece">I Will Never Love Again</span><span class="where">SMC Concert 2022</span></a></li><li><a href="https://www.youtube.com/watch?v=DkPxZTfZkOk&amp;list=PLIT5TPmY3gWzBzpTeQaR5JCxUuoMyQVCV&amp;index=16"><span class="piece">Stormy Weather</span><span class="where">On Bali Lane 2022</span></a></li><li><a href="https://music.163.com/#/song?id=2047866217"><span class="piece">Bye Bye, cover</span><span class="where">NetEase Cloud Music</span></a></li><li><a href="https://music.163.com/#/song?id=2024255692"><span class="piece">Let It Flow, cover</span><span class="where">NetEase Cloud Music</span></a></li></ol></section>
+      <section id="read-teaching"><h2>Teaching</h2><ul class="plain"><li>Teaching Assistant, CS3244 Machine Learning, Sem 2 AY2025/26</li><li>Teaching Assistant, CS4347/CS5647 Sound and Music Computing, Sem 1 AY2025/26</li><li>Teaching Assistant, CS4347/CS5647 Sound and Music Computing, Sem 1 AY2024/25</li></ul></section>
+      <section id="read-service"><h2>Service</h2><ul class="plain"><li>Reviewer for ToMM, TASLP, INTERSPEECH, ICASSP, ISMIR, ACM MM, AAAI, NeurIPS, EMNLP, ACL ARR and SLT</li><li>Event chair and performer, NUS Sound and Music Computing Concert 2025</li><li>Featured performer at NUS SMC Concert and NUS Jazz Band events</li></ul></section>
+      <section id="read-honours"><h2>Honours</h2><ul class="plain"><li><a href="https://www.comp.nus.edu.sg/cug/honour/tutors/">Honour List of Student Tutors</a>, NUS Computing, AY2025/26</li><li>SoC Teaching Fellowship Scheme, 2025–2026</li><li>NUS Research Scholarship, 2023–2027</li><li>Outstanding College Student in Beijing, 2022</li><li>Queen Mary University of London Undergraduate College Prize, 2022</li></ul></section>
+      <section id="read-contact"><h2>Contact</h2><p>Email is the best way to reach me.</p><p class="big">junchuan@comp.nus.edu.sg</p>
+    <p class="row"><a class="pill" href="mailto:junchuan@comp.nus.edu.sg">Email</a><a class="pill" href="https://scholar.google.com/citations?hl=en&amp;user=l0xiNjYAAAAJ">Google Scholar</a><a class="pill" href="https://github.com/Danny-NUS/">GitHub</a><a class="pill" href="https://www.linkedin.com/in/junchuan-zhao-6367951a5/">LinkedIn</a><a class="pill" href="https://x.com/Junchuan_0803">X</a></p>
+    <p class="row"><button type="button" class="pill" data-copy="zhaojunchuan-000803">Copy WeChat ID</button><span class="muted">zhaojunchuan-000803</span></p></section>
+    </div></section>
+<noscript><style>.read{position:static;opacity:1;display:block!important}#stage,.loading,.callouts,.views,.v-day,.pill-np{display:none}</style></noscript>
+<nav class="rooms" id="rooms" aria-label="Rooms"></nav>
 
-        <div class="stage">
-          <div class="stage-text">
-            <h3>On stage</h3>
-            <p>Music came first. I studied classical piano from the age of four, conducted the AiYue Chorus at BUPT,
-              and now sing jazz and R&amp;B with the NUS Jazz Band.</p>
-            <p><a href="https://danny-musician.github.io/">More on my music page</a></p>
-          </div>
-          <ol class="program" aria-label="Selected performances">
-            <li><a href="https://www.youtube.com/watch?v=AgjyXCLFIxc"><span class="piece">Alice in Wonderland</span><span class="leader" aria-hidden="true"></span><span class="where">Jazzin' through the Arco and Romántico 2026</span></a></li>
-            <li><a href="https://www.youtube.com/watch?v=FtE3KUkoJIU"><span class="piece">Night and Day</span><span class="leader" aria-hidden="true"></span><span class="where">Jazzin' through the Arco and Romántico 2026</span></a></li>
-            <li><a href="https://www.youtube.com/watch?v=9rdO3ElhPFo&amp;list=PLM3XESvI4diw&amp;index=15"><span class="piece">Quiet Storm</span><span class="leader" aria-hidden="true"></span><span class="where">Jazzin' through the Arco and Romántico 2026</span></a></li>
-            <li><a href="https://www.youtube.com/watch?v=y5mh_jooNE0&amp;list=PLIT5TPmY3gWxV5Itivjf5kH055JmJ1YNw&amp;index=13"><span class="piece">A Nightingale Sang in Berkeley Square</span><span class="leader" aria-hidden="true"></span><span class="where">Swingin' in the Rain 2025</span></a></li>
-            <li><a href="https://youtu.be/fUPHn0KbtuY"><span class="piece">Valerie</span><span class="leader" aria-hidden="true"></span><span class="where">SMC Concert 2023</span></a></li>
-            <li><a href="https://youtu.be/5dhDzMNkP0U"><span class="piece">Beach, with a SinTechSVS demo</span><span class="leader" aria-hidden="true"></span><span class="where">SMC Concert 2023</span></a></li>
-            <li><a href="https://www.youtube.com/watch?v=DNtlf3SLGcc&amp;list=PLIT5TPmY3gWzgTYVx3xSriWrjkjACylcE&amp;index=17"><span class="piece">Home At Last</span><span class="leader" aria-hidden="true"></span><span class="where">I've Got Rhythm! 2023</span></a></li>
-            <li><a href="https://www.bilibili.com/video/BV1hG411F7zX/"><span class="piece">I Will Never Love Again</span><span class="leader" aria-hidden="true"></span><span class="where">SMC Concert 2022</span></a></li>
-            <li><a href="https://www.youtube.com/watch?v=DkPxZTfZkOk&amp;list=PLIT5TPmY3gWzBzpTeQaR5JCxUuoMyQVCV&amp;index=16"><span class="piece">Stormy Weather</span><span class="leader" aria-hidden="true"></span><span class="where">On Bali Lane 2022</span></a></li>
-            <li><a href="https://music.163.com/#/song?id=2047866217"><span class="piece">Bye Bye, cover</span><span class="leader" aria-hidden="true"></span><span class="where">NetEase Cloud Music</span></a></li>
-            <li><a href="https://music.163.com/#/song?id=2024255692"><span class="piece">Let It Flow, cover</span><span class="leader" aria-hidden="true"></span><span class="where">NetEase Cloud Music</span></a></li>
-          </ol>
-        </div>
-      </div>
-    </section>
+<style>
+.pill-np{position:fixed;right:var(--edge);top:var(--edge);z-index:5;display:flex;align-items:center;gap:12px;height:42px;padding:0;border:0;background:none;cursor:pointer}
+.pill-np .t{position:relative;max-width:0;opacity:0;padding-bottom:3px;font:italic 400 15px/1.2 var(--serif);color:var(--ink);text-shadow:var(--ts);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:max-width .45s cubic-bezier(.2,.7,.2,1),opacity .3s}
+.pill-np:hover .t,.pill-np:focus-visible .t,.pill-np:not([data-act=play]) .t{max-width:240px;opacity:1}
+.pill-np .b{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--brass);border:1px solid color-mix(in srgb,var(--brass) 50%,transparent);background:color-mix(in srgb,var(--bg) 48%,transparent);backdrop-filter:blur(14px) saturate(130%);-webkit-backdrop-filter:blur(14px) saturate(130%);box-shadow:0 10px 28px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.07);transition:border-color .2s,background .2s}
+.pill-np:hover .b{border-color:var(--brass);background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.pill-np .b svg{width:13px;height:13px;fill:currentColor;display:none}
+.pill-np[data-act=play] .i-play,.pill-np[data-act=pause] .i-pause,.pill-np[data-act=stop] .i-stop{display:block}
+.pill-np[data-act=play] .i-play{transform:translateX(1px)}
+.pill-np .bar{position:absolute;left:0;right:54px;bottom:7px;height:1px;background:rgba(239,233,221,.14);opacity:0;transition:opacity .3s}
+.pill-np:not([data-act=play]) .bar{opacity:1}
+.pill-np .bar i{display:block;height:100%;width:0;background:var(--brass)}
+.dots,.labels{position:fixed;inset:0;z-index:3;pointer-events:none}
+.dot,.room-label{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer}
+.dot{width:40px;height:40px;margin:-20px 0 0 -20px;border:0;background:none;padding:0;border-radius:50%}
+.dot:focus-visible{outline-offset:-6px}
+.dot-mark{position:absolute;left:13px;top:13px;width:14px;height:14px;border-radius:50%;border:1.5px solid #f1d9a2;background:rgba(30,22,10,.28);box-shadow:0 0 0 1px rgba(0,0,0,.28),0 0 14px 2px rgba(255,210,140,.4);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+.dot-mark::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#f4dfab}
+.dot-mark::before{content:"";position:absolute;inset:-1.5px;border-radius:50%;border:1px solid rgba(241,217,162,.7);animation:ripple 3.6s ease-out infinite}
+@keyframes ripple{0%{transform:scale(1);opacity:.8}60%,100%{transform:scale(2.3);opacity:0}}
+.dot:hover .dot-mark,.dot:focus-visible .dot-mark,.dot.active .dot-mark,.dot.hi .dot-mark{transform:scale(1.25);box-shadow:0 0 0 1px rgba(0,0,0,.28),0 0 22px 5px rgba(255,210,140,.55)}
+/* a place's name unfurls from its dot on a strip of smoked glass, left to right, the words following a beat behind */
+.dot-tag{position:absolute;left:34px;top:5px;display:flex;align-items:baseline;gap:9px;padding:6px 14px 7px 12px;border:1px solid rgba(255,255,255,.09);border-radius:999px;background:color-mix(in srgb,var(--bg) 76%,transparent);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);font:400 16px/1.2 var(--serif);color:var(--ink);white-space:nowrap;pointer-events:none;clip-path:inset(0 100% 0 0 round 999px);opacity:0;transition:clip-path .42s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.dot-tag b{font-weight:400;opacity:0;transform:translateX(-6px);transition:opacity .25s,transform .35s cubic-bezier(.2,.8,.2,1)}
+.dot-tag span{font:12px var(--sans);color:var(--muted);opacity:0;transition:opacity .3s}
+.dot:hover .dot-tag,.dot:focus-visible .dot-tag,.dot.active .dot-tag,.dot.hi .dot-tag{clip-path:inset(0 0 0 0 round 999px);opacity:1}
+.dot:hover .dot-tag b,.dot:focus-visible .dot-tag b,.dot.hi .dot-tag b,.dot.active .dot-tag b{opacity:1;transform:none;transition-delay:.06s}
+.dot:hover .dot-tag span,.dot:focus-visible .dot-tag span,.dot.hi .dot-tag span,.dot.active .dot-tag span{opacity:1;transition-delay:.16s}
+.dot.flip .dot-tag{left:auto;right:34px;flex-direction:row-reverse;padding:6px 12px 7px 14px;clip-path:inset(0 0 0 100% round 999px)}
+.dot.flip .dot-tag b{transform:translateX(6px)}
+.dot.flip:hover .dot-tag,.dot.flip:focus-visible .dot-tag,.dot.flip.hi .dot-tag,.dot.flip.active .dot-tag{clip-path:inset(0 0 0 0 round 999px)}
+.off{visibility:hidden}
+/* a room's name in the dollhouse: a brass pin, a hairline up to the name. Resting on it, the name becomes the foot of a
+   small directory of smoked glass that rises out of it: the room's places above, the room's job beside its name */
+.room-tag{position:absolute;left:0;top:0;pointer-events:none}
+.room-tag::before{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--brass);box-shadow:0 0 10px 2px rgba(255,210,140,.5);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.room-tag::after{content:"";position:absolute;left:-.5px;bottom:4px;width:1px;height:14px;background:linear-gradient(rgba(220,185,120,0),rgba(220,185,120,.6))}
+.room-tag{animation:tag-in .6s ease-out both;animation-delay:calc(var(--i,0) * 70ms + .5s)}
+@keyframes tag-in{from{opacity:0;filter:blur(2px)}}
+.room-tag.open{z-index:2}
+.room-tag.open::before{transform:scale(1.35)}
+.plaque{position:absolute;bottom:16px;left:0;translate:calc(-50% + var(--nudge,0px)) 0;width:max-content;display:grid;grid-template-rows:0fr auto;border:1px solid transparent;border-radius:16px;pointer-events:auto;transition:grid-template-rows .46s cubic-bezier(.2,.8,.2,1),background .3s,border-color .3s,box-shadow .3s,translate .3s}
+.room-tag.open .plaque{grid-template-rows:1fr auto;border-color:rgba(255,255,255,.1);background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);box-shadow:0 24px 60px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.08)}
+.plaque-places{min-height:0;max-width:0;overflow:hidden;list-style:none;margin:0;padding:0 8px;transition:max-width .46s cubic-bezier(.2,.8,.2,1)}
+.room-tag.open .plaque-places{max-width:32em}
+.plaque-places li:first-child{padding-top:10px}.plaque-places li:last-child{padding-bottom:8px}
+.plaque-places button{display:flex;align-items:baseline;gap:10px;width:100%;padding:6px 10px 6px 8px;border:0;border-radius:10px;background:none;text-align:left;cursor:pointer;color:var(--ink);font:400 15.5px/1.2 var(--serif);white-space:nowrap;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s,background .2s}
+.room-tag.open .plaque-places button{opacity:1;transform:none;transition:opacity .35s calc(var(--k) * 40ms + .1s),transform .45s cubic-bezier(.2,.8,.2,1) calc(var(--k) * 40ms + .1s),background .2s}
+.plaque-places i{flex:none;width:5px;height:5px;border-radius:50%;background:var(--brass);box-shadow:0 0 8px 1px rgba(255,210,140,.5);transform:translateY(-2px);transition:transform .2s}
+.plaque-places b{font-weight:400;transition:color .2s}
+.plaque-places span{margin-left:auto;padding-left:18px;font:12px var(--sans);color:var(--muted);opacity:.0;transition:opacity .2s}
+.plaque-places button:hover,.plaque-places button:focus-visible{background:rgba(255,255,255,.05)}
+.plaque-places button:hover b,.plaque-places button:focus-visible b{color:var(--brass)}
+.plaque-places button:hover i,.plaque-places button:focus-visible i{transform:translateY(-2px) scale(1.5)}
+.plaque-places button:hover span,.plaque-places button:focus-visible span{opacity:1}
+.room-name{position:relative;display:flex;align-items:baseline;justify-content:center;gap:0;padding:5px 12px 7px;border:0;background:none;cursor:pointer;white-space:nowrap;transition:padding .35s}
+.room-name b{font:600 15px/1.15 var(--serif);color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.75);transition:text-shadow .3s,color .2s}
+.room-name span{max-width:0;overflow:hidden;font:italic 400 13px/1.15 var(--serif);color:var(--brass);opacity:0;transition:max-width .45s cubic-bezier(.2,.8,.2,1),opacity .3s,margin .45s}
+.room-name::after{content:"";position:absolute;left:50%;bottom:3px;width:0;height:1px;background:var(--brass);transform:translateX(-50%);transition:width .4s cubic-bezier(.2,.8,.2,1)}
+.room-tag.open .room-name{padding:9px 16px 10px;border-top:1px solid rgba(255,255,255,.08);justify-content:flex-start;width:100%}
+.room-tag.open .room-name b{text-shadow:none}
+.room-tag.open .room-name span{max-width:16em;margin-left:10px;opacity:1;transition-delay:.08s}
+.room-name:hover b,.room-name:focus-visible b{color:var(--brass)}
+.room-tag.open .room-name:hover::after{width:calc(100% - 32px)}
+/* the room, written on the picture at the top left like a plaque: the name home, the room, what it is for, its places */
+.guide{position:fixed;left:var(--edge);top:var(--edge);z-index:4;max-width:min(320px,42vw)}
+.guide::before{content:"";position:absolute;left:-160px;top:-140px;right:-120px;bottom:-110px;background:radial-gradient(closest-side,rgba(3,5,10,.46),rgba(3,5,10,0));pointer-events:none;z-index:-1}
+.g-home{display:inline-block;position:relative;padding-bottom:7px;font:400 18px/1 var(--serif);letter-spacing:-.01em;color:var(--ink);text-decoration:none;text-shadow:var(--ts);opacity:.9;transition:color .2s,opacity .2s}
+.g-home::after{content:"";position:absolute;left:1px;bottom:0;width:22px;height:1.5px;border-radius:2px;background:var(--brass);opacity:.75;transition:width .35s cubic-bezier(.2,.7,.2,1)}
+.g-home:hover{opacity:1;color:var(--brass)}.g-home:hover::after{width:44px}
+.g-switch{display:none}
+.g-room{margin:22px 0 0;font:400 clamp(28px,2.6vw,36px)/1.02 var(--serif);letter-spacing:-.022em;text-shadow:var(--ts)}
+.g-theme{margin:7px 0 16px;font:italic 400 15.5px/1.3 var(--serif);color:var(--brass);text-shadow:var(--ts)}
+.g-places{list-style:none;margin:0;padding:0}
+.g-places button{display:flex;align-items:baseline;gap:11px;padding:5px 0;border:0;background:none;text-align:left;cursor:pointer;color:var(--ink);font:400 16.5px/1.25 var(--serif);text-shadow:var(--ts)}
+.g-places i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--brass);box-shadow:0 0 8px 1px rgba(255,210,140,.55);transform:translateY(-2px);transition:transform .2s}
+.g-places b{font-weight:400;transition:color .2s}
+.g-places span{font:12.5px var(--sans);color:var(--muted);opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .2s}
+.g-places button:hover b,.g-places button.hi b,.g-places button[aria-pressed=true] b{color:var(--brass)}
+.g-places button:hover span,.g-places button.hi span,.g-places button[aria-pressed=true] span{opacity:1;transform:none}
+.g-places button:hover i,.g-places button.hi i,.g-places button[aria-pressed=true] i{transform:translateY(-2px) scale(1.35)}
+.shade{position:fixed;inset:0;z-index:6;background:rgba(3,5,10,.45);opacity:0;transition:opacity .3s}
+.shade.on{opacity:1}
+.egg-glow{position:fixed;left:0;top:0;z-index:2;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,150,.32),rgba(255,214,150,0) 65%);pointer-events:none;opacity:0;transition:opacity .25s}
+.egg-glow.on{opacity:1}
+</style>
+<button class="pill-np" id="pill" type="button" data-act="play" hidden>
+  <span class="t" id="pill-title">Play music</span>
+  <span class="b" aria-hidden="true"><svg class="i-play" viewBox="0 0 16 16"><path d="M5.5 3.8v8.4l7-4.2z"/></svg><svg class="i-pause" viewBox="0 0 16 16"><rect x="4.2" y="4" width="2.6" height="8" rx=".8"/><rect x="9.2" y="4" width="2.6" height="8" rx=".8"/></svg><svg class="i-stop" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1.4"/></svg></span>
+  <span class="bar" aria-hidden="true"><i id="pill-bar"></i></span>
+</button>
+<div class="egg-glow" id="egg-glow" aria-hidden="true"></div>
+<div class="labels" id="labels"></div>
+<div class="dots" id="dots"></div>
+<aside class="guide" id="guide" hidden aria-label="This room and its places"></aside>
+<div class="shade" id="shade" hidden></div>
 
-    <section class="section" id="record" aria-labelledby="record-title">
-      <div class="wrap">
-        <h2 class="section-title" id="record-title"><span class="sec-num">V</span>Teaching, service and honours</h2>
-        <div class="record">
-          <div class="academic-record" id="teaching">
-            <h3>Teaching</h3>
-            <ul>
-              <li>Teaching Assistant, CS3244 Machine Learning, Sem 2 AY2025/26</li>
-              <li>Teaching Assistant, CS4347/CS5647 Sound and Music Computing, Sem 1 AY2025/26</li>
-              <li>Teaching Assistant, CS4347/CS5647 Sound and Music Computing, Sem 1 AY2024/25</li>
-            </ul>
-          </div>
-          <div class="academic-record" id="service">
-            <h3>Service</h3>
-            <ul>
-              <li>Reviewer for ToMM, TASLP, INTERSPEECH, ICASSP, ISMIR, ACM MM, AAAI, NeurIPS, EMNLP, ACL ARR and SLT</li>
-              <li>Event chair and performer, NUS Sound and Music Computing Concert 2025</li>
-              <li>Featured performer at NUS SMC Concert and NUS Jazz Band events</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Honours</h3>
-            <ul>
-              <li>SoC Teaching Fellowship Scheme, 2025–2026</li>
-              <li>NUS Research Scholarship, 2023–2027</li>
-              <li>Outstanding College Student in Beijing, 2022</li>
-              <li>Queen Mary University of London Undergraduate College Prize, 2022</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer" id="contact">
-    <div class="wrap">
-      <p class="contact-lead">Email is the best way to reach me.</p>
-      <p class="contact-mail"><a href="mailto:junchuan@comp.nus.edu.sg">junchuan@comp.nus.edu.sg</a></p>
-      <p class="contact-links">
-        <a href="https://scholar.google.com/citations?hl=en&amp;user=l0xiNjYAAAAJ">Google Scholar</a>
-        <a href="https://github.com/Danny-NUS/">GitHub</a>
-        <a href="https://www.linkedin.com/in/junchuan-zhao-6367951a5/">LinkedIn</a>
-        <a href="https://x.com/Junchuan_0803">X</a>
-        <button class="copy-text" type="button" data-copy="zhaojunchuan-000803" data-copy-label="WeChat ID"
-          title="WeChat ID: zhaojunchuan-000803">WeChat <span class="wechat-id">zhaojunchuan-000803</span></button>
-      </p>
-      <p class="colophon">© 2026 Junchuan Zhao</p>
-    </div>
-  </footer>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261203-room-preview1" defer></script>
-  <script type="module" src="assets/studio.js?v=20261205-orbit"></script>
+<style>
+/* the card: a page drawn from the shelf. It glides in and settles; its lines follow one after another, once, as it opens */
+.card{position:fixed;z-index:6;right:var(--edge);top:calc(var(--edge) + 58px);bottom:calc(var(--edge) + 36px);width:min(430px,calc(100vw - 2*var(--edge)));display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.09);border-radius:22px;background:linear-gradient(180deg,color-mix(in srgb,#1a211d 78%,transparent),color-mix(in srgb,var(--bg) 86%,transparent) 40%);backdrop-filter:blur(26px) saturate(135%);-webkit-backdrop-filter:blur(26px) saturate(135%);box-shadow:0 40px 90px rgba(0,0,0,.45),0 2px 0 rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.07);transform:translateX(30px) scale(.985);transform-origin:right center;opacity:0;transition:transform .55s cubic-bezier(.16,1,.3,1),opacity .3s}
+.card::before{content:"";position:absolute;left:26px;right:26px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(220,185,120,.55) 30%,rgba(220,185,120,.55) 70%,transparent);pointer-events:none}
+.card[hidden]{display:none}
+.card.open{transform:none;opacity:1}
+.card.fresh header>*,.card.fresh .card-body>*{animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+.card.fresh header>:nth-child(2){animation-delay:.04s}
+.card.fresh .card-body>:nth-child(1){animation-delay:.1s}.card.fresh .card-body>:nth-child(2){animation-delay:.15s}.card.fresh .card-body>:nth-child(3){animation-delay:.2s}.card.fresh .card-body>:nth-child(4){animation-delay:.25s}.card.fresh .card-body>:nth-child(n+5){animation-delay:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.card header{position:relative;padding:24px 64px 16px 28px;border-bottom:1px solid var(--line)}
+.card-where{margin:0 0 6px;font:italic 400 14px var(--serif);color:var(--brass);opacity:.92}
+.card h2{margin:0;font:400 31px/1.08 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.card-close{position:absolute;right:16px;top:18px;width:36px;height:36px;display:grid;place-items:center;border:1px solid transparent;border-radius:50%;background:rgba(255,255,255,.04);color:var(--muted);cursor:pointer;transition:color .25s,border-color .25s,background .25s,transform .45s cubic-bezier(.16,1,.3,1)}
+.card-close:hover{color:var(--brass);border-color:color-mix(in srgb,var(--brass) 50%,transparent);background:rgba(220,185,120,.06);transform:rotate(90deg)}
+.card-close:focus:not(:focus-visible){outline:none}
+.card-close svg{width:12px;height:12px;stroke:currentColor;stroke-width:1.6;fill:none}
+.card-body{overflow:auto;padding:18px 28px 32px;-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 36px),transparent);font:17px/1.62 var(--serif);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+.card-body p{margin:0 0 12px}
+.card-body a{color:var(--ink);text-decoration-color:rgba(220,185,120,.6);text-underline-offset:3px}
+.card-body .lead{font-size:19px}
+.card-body .big{font:600 20px var(--serif);overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;min-height:36px;padding:0 15px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.035);font:500 13px var(--sans);letter-spacing:.005em;text-decoration:none!important;cursor:pointer;transition:color .2s,border-color .2s,background .2s,transform .2s}
+.pill:hover{border-color:color-mix(in srgb,var(--brass) 70%,transparent);color:var(--brass);background:rgba(220,185,120,.06)}
+.pill:active{transform:scale(.97)}
+.pill.play[aria-pressed=true]{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
+.credit{font:13px/1.5 var(--sans);color:var(--muted);margin-top:16px!important}
+/* the filters: a quiet row of words, each with its area's colour; the one chosen sits on a soft lit pane */
+.chips{display:flex;flex-wrap:wrap;gap:2px;margin:6px -10px 12px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 10px;border:1px solid transparent;border-radius:999px;background:none;font:500 12.5px var(--sans);color:var(--muted);cursor:pointer;transition:color .2s,background .25s,border-color .25s}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c,var(--ink));opacity:.85}
+.chip[data-cat=all]::before{background:none;box-shadow:inset 0 0 0 1px var(--muted)}
+.chip[data-cat=speech]{--c:var(--voice)}.chip[data-cat=music]{--c:var(--music)}.chip[data-cat=human]{--c:var(--human)}.chip[data-cat=affective]{--c:var(--affective)}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed=true]{color:var(--ink);background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+.recs{list-style:none;margin:0;padding:0}
+.rec{display:flex;gap:16px;margin:0 -12px;padding:16px 12px;border-top:1px solid var(--line);border-radius:2px;transition:background .3s}
+.rec:hover{background:linear-gradient(90deg,rgba(255,255,255,.028),rgba(255,255,255,0))}
+.rec.hl{animation:hl 2.4s ease-out}
+@keyframes hl{0%,30%{background:rgba(220,185,120,.13)}}
+.rec[hidden]{display:none}
+.rec-play{flex:none;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;transition:transform .35s cubic-bezier(.16,1,.3,1),filter .3s;background:radial-gradient(circle,#c9a86a 0 17%,#151515 18% 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 0 0 7px #1d1d1d,inset 0 0 0 8px rgba(255,255,255,.06),inset 0 0 0 13px #1a1a1a,inset 0 0 0 14px rgba(255,255,255,.05)}
+.rec-play:hover{transform:rotate(25deg) scale(1.06);filter:drop-shadow(0 0 10px rgba(220,185,120,.35))}
+.rec-play.on{animation:spin 1.8s linear infinite;background:radial-gradient(circle,var(--brass) 0 17%,#151515 18% 100%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rec-title{font:600 17px/1.3 var(--serif);margin:0 0 2px!important}
+.rec-meta{font:13px var(--sans);color:var(--muted);margin:0 0 4px!important}
+.rec-full{font-size:14.5px;color:var(--muted);margin:0 0 6px!important}
+.rec-cats{margin:2px 0 8px!important;display:flex;gap:14px;flex-wrap:wrap}
+.cat{display:inline-flex;align-items:center;gap:6px;font:500 11.5px var(--sans);color:var(--muted)!important}
+.cat::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+.cat[data-cat=speech]{--c:var(--voice)}.cat[data-cat=music]{--c:var(--music)}.cat[data-cat=human]{--c:var(--human)}.cat[data-cat=affective]{--c:var(--affective)}
+.rec-links{display:flex;gap:6px;flex-wrap:wrap;margin:0!important}
+.rec-links .pill{min-height:30px;padding:0 12px;font-size:12px}
+.new{font:600 11px var(--sans);color:var(--brass-ink);background:var(--brass);padding:1px 7px;border-radius:999px;vertical-align:2px}
+.news,.program{list-style:none;margin:0;padding:0}
+.news li{display:grid;grid-template-columns:5.4em 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.news time{font:500 13px/1.9 var(--sans);color:var(--brass);white-space:nowrap}
+.news li p{margin:0}
+.program li a{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line);text-decoration:none}
+.program .piece{font-weight:600}.program .where{font:13px/1.9 var(--sans);color:var(--muted);text-align:right}
+.plain{margin:0;padding-left:1.1em}.plain li{margin:0 0 8px}
+.facts{margin:16px 0 0;display:grid;gap:12px}.facts div{display:grid;grid-template-columns:7.5em 1fr;gap:12px}.facts dt{font:500 13px/1.9 var(--sans);color:var(--brass)}.facts dd{margin:0}
+.portrait{float:right;width:96px;height:96px;border-radius:50%;object-fit:cover;margin:0 0 10px 14px;border:2px solid rgba(220,185,120,.5)}
+.post h3{font:600 22px/1.2 var(--serif);margin:6px 0}
+.keys{position:relative;display:flex;height:120px;margin:16px 0 10px;user-select:none}
+.key{flex:1;border:1px solid #2a2a2a;border-radius:0 0 6px 6px;background:linear-gradient(#f6f1e6,#e9e1cf);cursor:pointer;padding:0}
+.key.black{position:absolute;top:0;height:62%;width:calc(100%/14*.6);left:calc(100%/14*var(--x) - 100%/14*.3);background:linear-gradient(#2b2724,#111);border-color:#000;z-index:1}
+.key.down{background:var(--brass)}
+.pill.strong{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
+.pill.strong:hover{color:var(--brass-ink);filter:brightness(1.08)}
+.rec-blurb{font-size:15px;margin:0 0 6px!important}
+.also{margin-top:18px!important;padding-top:12px;border-top:1px solid var(--line);font:14px var(--sans);color:var(--muted)}
+.link{border:0;background:none;padding:0;font:inherit;color:var(--brass);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.caption{position:fixed;left:50%;translate:-50% 6px;bottom:calc(var(--edge) + 34px);z-index:4;max-width:min(560px,60vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 10px;font:italic 400 15px var(--serif);color:var(--ink);text-shadow:var(--ts);opacity:0;filter:blur(3px);transition:opacity .45s,translate .6s cubic-bezier(.16,1,.3,1),filter .45s;pointer-events:none}
+.caption.on{opacity:1;translate:-50% 0;filter:none}
+@media (hover:none){.kbd-hint{display:none}}
+.toast{position:fixed;left:50%;bottom:calc(var(--edge) + 70px);transform:translate(-50%,12px) scale(.97);z-index:8;padding:10px 18px;border:1px solid color-mix(in srgb,var(--brass) 45%,transparent);border-radius:999px;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:var(--ink);font:500 13.5px var(--sans);box-shadow:0 16px 40px rgba(0,0,0,.35);opacity:0;transition:opacity .3s,transform .45s cubic-bezier(.16,1,.3,1);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.loading{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#03050a;transition:opacity .8s}
+.loading.done{opacity:0;pointer-events:none}
+.loading div{width:min(320px,70vw);text-align:center;font:14px var(--sans);color:var(--muted)}
+.loading .track{height:2px;margin-top:14px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.loading .track i{display:block;height:100%;width:0;background:var(--brass);transition:width .2s}
+.loading h2{font:600 24px var(--serif);color:var(--ink);margin:0 0 6px}
+@media (max-width:700px){
+  .id{max-width:calc(100vw - 2*var(--edge) - 104px)}
+  .id h1{font-size:28px;padding-bottom:8px}
+  .id-role{display:none}
+  .id-links{margin-top:6px;gap:2px 14px}.id-links a{font-size:12.5px}
+  .views{display:none}
+  .v-read{font-size:12.5px;color:var(--brass)}.v-read::after{display:none}
+  .v-day{right:var(--edge);width:40px;height:40px}
+  .pill-np{right:calc(var(--edge) + 50px)!important}
+  .pill-np .t{display:none}
+  .pill-np .b{width:40px;height:40px}
+  /* in a room: the room's name is a small glass button that opens the list of rooms; its places run along the foot */
+  .guide{max-width:calc(100vw - 2*var(--edge) - 56px)}
+  .guide::before,.g-home,.g-room,.g-theme{display:none}
+  .g-switch{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 14px 0 15px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--bg) 52%,transparent);backdrop-filter:blur(16px) saturate(135%);-webkit-backdrop-filter:blur(16px) saturate(135%);box-shadow:0 10px 28px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.07);font:400 17px/1 var(--serif);cursor:pointer}
+  .g-switch svg{width:10px;height:10px;stroke:var(--brass);stroke-width:1.8;fill:none;transition:transform .25s}
+  .g-switch[aria-expanded=true] svg{transform:rotate(180deg)}
+  .g-places{position:fixed;left:0;right:0;bottom:calc(var(--edge) + env(safe-area-inset-bottom));display:flex;gap:6px;padding:0 var(--edge);overflow-x:auto;scrollbar-width:none}
+  .g-places::-webkit-scrollbar{display:none}
+  .g-places li{flex:none}
+  .g-places button{gap:8px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--bg) 45%,transparent);backdrop-filter:blur(16px) saturate(135%);-webkit-backdrop-filter:blur(16px) saturate(135%);font-size:15px;text-shadow:none}
+  .g-places button[aria-pressed=true]{border-color:color-mix(in srgb,var(--brass) 60%,transparent)}
+  .g-places span{display:none}
+  .g-places i{transform:none}
+  body:has(.card.open) .g-places{display:none}
+  .scrim.b{height:90px}
+  /* the rooms: a sheet from the foot in a room; in the dollhouse, an index of the rooms beneath the picture */
+  .rooms{left:0;right:0;bottom:0;transform:none;max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:18px var(--edge) calc(14px + env(safe-area-inset-bottom));overflow:visible;z-index:7}
+  body[data-mode=room] .rooms{border-top:1px solid var(--line);border-radius:22px 22px 0 0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(22px) saturate(130%);-webkit-backdrop-filter:blur(22px) saturate(130%);box-shadow:0 -20px 60px rgba(0,0,0,.4)}
+  body[data-mode=room]:not(.sheet) .rooms{opacity:0;visibility:hidden;transform:translateY(24px)}
+  body[data-mode=overview] .rooms{opacity:1;visibility:visible}
+  body[data-mode=overview] .rooms [data-room=overview]{display:none}
+  .rooms button,.rooms a{display:grid;justify-items:start;gap:3px;padding:10px 0 10px 14px;text-align:left;text-shadow:none;color:var(--ink);white-space:normal}
+  body[data-mode=overview] .rooms button{padding:7px 0 7px 14px}
+  .rooms b{font:400 17px/1.15 var(--serif)}
+  .rooms span{display:none}
+  body[data-mode=room] .rooms span{display:block;font:12px/1.3 var(--sans);color:var(--muted)}
+  .rooms button[aria-pressed=true]::before{left:2px;top:17px;margin:0}
+  .rooms a{grid-column:1/-1;margin:6px 0 0;padding-top:12px;border-top:1px solid var(--line);font:13px var(--sans);color:var(--muted)}
+  .card{left:0;right:0;bottom:0;top:auto;width:auto;max-height:66vh;border-radius:22px 22px 0 0;transform:translateY(40px);transform-origin:center bottom}
+  .card::after{content:"";position:absolute;left:50%;top:8px;width:36px;height:4px;margin-left:-18px;border-radius:4px;background:rgba(255,255,255,.18)}
+  .card.open{transform:none}
+  .card header{padding:22px 58px 12px 20px}.card h2{font-size:25px}
+  .card-body{padding:14px 20px 26px;font-size:16.5px}
+  .caption{bottom:calc(var(--edge) + 52px);max-width:calc(100vw - 2*var(--edge))}
+  .dot-tag{display:none}
+  .dot.active .dot-tag,.dot.hi .dot-tag{display:flex}
+  .room-name{padding:4px 9px 5px}
+  .room-name b{font-size:13px}.room-name span{display:none}
+  .room-tag::after{height:14px}.plaque{bottom:18px}
+  .plaque-places{display:none}
+}
+</style>
+<aside class="card" id="card" hidden aria-labelledby="card-title">
+  <header><p class="card-where" id="card-where"></p><h2 id="card-title"></h2><button class="card-close" id="card-close" type="button" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button></header>
+  <div class="card-body" id="card-body"></div>
+</aside>
+<p class="caption" id="caption" role="status" aria-live="polite"></p>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="loading" id="loading"><div><h2>The Music House</h2><span id="load-text">Opening the house</span><div class="track"><i id="load-bar"></i></div></div></div>
+<script type="module" src="house/house.js?v=20261211"></script>
 </body>
-
 </html>

@@ -1,0 +1,1 @@
+{"name":"music-house","private":true,"type":"module","scripts":{"build":"node build.mjs"},"devDependencies":{"@gltf-transform/cli":"^4.5.1","esbuild":"^0.25.0","three":"^0.180.0"}}
