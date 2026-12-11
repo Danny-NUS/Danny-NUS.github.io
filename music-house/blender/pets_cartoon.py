@@ -4,12 +4,13 @@ glint, a small nose and a little mouth. Same skeleton and clips as the realistic
 looking and calling still work.
 usage: python3 pets_cartoon.py -- <outdir> [golden collie cat]"""
 import sys, os, json, math
-sys.path.insert(0, '/home/claude/house')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector, Matrix, Euler
 
-OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/home/claude/house/web/build/cartoon'
+OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else str(Path(__file__).resolve().parents[2] / 'house' / 'pets')
 os.makedirs(OUT, exist_ok=True)
 FPS = 24
 V = Vector

@@ -1,5 +1,5 @@
-// Three naturally proportioned house pets. A skinned coat follows the baked walk and
-// small, unhurried behaviours; recorded calls are reserved for a visitor's tap.
+// The original chibi house companions keep their small, round silhouettes and
+// soft colour; their new everyday gestures and recorded greetings live on the same rig.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -12,7 +12,7 @@ const LIKES = {
   collie: { start: [9.0, -0.9], spots: [[9.0, -0.9], [13.4, -0.9], [9.2, -3.6], [2.0, -6.5], [2.1, -9.6], [1.9, -2.2], [12.8, -5.0]], box: [0.4, 14.2, -11.6, -0.3] },
   cat: { start: [11.4, -8.2], spots: [[11.4, -8.2], [5.5, -9.8], [5.4, -5.0], [15.6, -5.6], [20.9, -1.0], [13.6, -7.6], [9.6, -7.0]], box: [4.6, 21.7, -11.6, -0.3] },
 };
-const RADIUS = { golden: 0.39, collie: 0.35, cat: 0.23 };
+const RADIUS = { golden: 0.32, collie: 0.3, cat: 0.2 };
 // Unpitched field recordings. One call per greeting, with room for a natural decay.
 const VOICE = { golden: { files: ['golden_1.mp3', 'golden_2.mp3'], level: 0.68 }, collie: { files: ['collie_1.mp3', 'collie_2.mp3'], level: 0.62 }, cat: { files: ['cat_1.mp3', 'cat_2.mp3'], level: 0.65 } };
 // how each one walks: how far ahead it looks along its way, how fast it can turn, how long it likes to rest
@@ -80,6 +80,83 @@ void main() {
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`;
+
+// ------------------------------------------------------------------ the cartoon look: two tones of light, colour blocks from soft shape masks, an ink outline
+const TOON_VERT = `
+#include <common>
+#include <skinning_pars_vertex>
+#include <fog_pars_vertex>
+uniform float uOutline, uT, uLen;
+attribute vec3 rest;
+varying vec3 vRest; varying vec3 vN; varying vec3 vW;
+void main() {
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  vec4 w = modelMatrix * vec4(transformed, 1.0);
+  vec3 nw = normalize(mat3(modelMatrix) * objectNormal);
+  if (uOutline > 0.0) w.xyz += nw * clamp(length(cameraPosition - w.xyz) * uOutline, 0.003, 0.009);
+  w.xyz += nw * uLen * uT - vec3(0.0, 1.0, 0.0) * uLen * 0.35 * uT * uT;   // a short coat, a few shells deep
+  vRest = rest; vN = nw; vW = w.xyz;
+  vec4 mvPosition = viewMatrix * w;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+const TOON_FRAG = `
+#include <common>
+#include <fog_pars_fragment>
+#define MASKS 12
+uniform vec3 uBase, uInk; uniform float uLight, uOutline, uT, uScale; uniform int uN;
+float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+uniform vec3 uMC[MASKS], uMR[MASKS], uMCol[MASKS]; uniform float uMS[MASKS];
+varying vec3 vRest; varying vec3 vN; varying vec3 vW;
+void main() {
+  // strands: each shell keeps only the cells whose strand still reaches it, thinning to the tip
+  vec3 q = vRest * uScale, cell = floor(q); float rnd = h3(cell);
+  if (uT > 0.0) {
+    vec3 f = fract(q) - 0.5 + (vec3(h3(cell + 1.3), h3(cell + 2.7), h3(cell + 4.1)) - 0.5) * 0.4;
+    if (length(f) > 0.1 + 0.42 * pow(1.0 - uT, 0.8) || uT > 0.45 + 0.55 * rnd) discard;
+  }
+  if (uOutline > 0.0) { gl_FragColor = vec4(uInk, 1.0); } else {
+    vec3 col = uBase;
+    for (int i = 0; i < MASKS; i++) {
+      if (i >= uN) break;
+      float d = length((vRest - uMC[i]) / uMR[i]);
+      float fw = fwidth(d);
+      col = mix(col, uMCol[i], 1.0 - smoothstep(1.0 - uMS[i] - fw, 1.0 + fw, d));
+    }
+    vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+    float ndl = dot(n, normalize(vec3(0.35, 1.0, 0.55)));
+    float shade = mix(0.7, 1.0, smoothstep(-0.45, 0.55, ndl));      // soft light, like the room's
+    shade *= mix(0.8, 1.0, uT) * (0.92 + 0.16 * rnd);                 // darker at the roots, strand by strand variation
+    float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+    col = col * (shade + rim * 0.14) * uLight;
+    col = max(mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.22), 0.0);   // a little richer, against the tone curve and the haze
+    gl_FragColor = vec4(col, 1.0);
+  }
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+const INK = { golden: '#6b4630', collie: '#2f2628', cat: '#6e564a' };
+function toonMaterial(I, kind, light, outline, t = 0, len = 0, scale = 520) {
+  const lin = (h) => new THREE.Color(h);
+  const M = I.masks.slice(0, 12), pad = (a, f) => { const out = a.slice(); while (out.length < 12) out.push(f()); return out; };
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uBase: { value: lin(I.base) }, uInk: { value: lin(INK[kind] || '#3a2a20') }, uLight: light, uOutline: { value: outline ? 0.0028 : 0 }, uT: { value: t }, uLen: { value: len }, uScale: { value: scale },
+      uN: { value: M.length },
+      uMC: { value: pad(M.map((m) => new THREE.Vector3(...m.c)), () => new THREE.Vector3()) },
+      uMR: { value: pad(M.map((m) => new THREE.Vector3(...m.r)), () => new THREE.Vector3(1, 1, 1)) },
+      uMCol: { value: pad(M.map((m) => lin(m.col)), () => new THREE.Color()) },
+      uMS: { value: pad(M.map((m) => m.soft), () => 0) },
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+    },
+    vertexShader: TOON_VERT, fragmentShader: TOON_FRAG, fog: true, side: outline ? THREE.BackSide : THREE.FrontSide,
+  });
+}
 
 function furMaterial(p, t, shared) {
   return new THREE.ShaderMaterial({
@@ -187,7 +264,8 @@ export async function makePets({ scene, camera, small, files, info, reduceMotion
       else if (o.isMesh) {
         const m = o.material;
         o.material = new THREE.MeshBasicMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color, vertexColors: !!o.geometry.attributes.color, fog: true });
-        details.push({ material: o.material, colour: o.material.color.clone() });
+        if (m.name === 'toon_glint') { o.material.color.setScalar(2.4); o.material.fog = false; }
+        if (I.style !== 'toon') details.push({ material: o.material, colour: o.material.color.clone() });
       }
       o.frustumCulled = false;
     });
@@ -201,9 +279,22 @@ export async function makePets({ scene, camera, small, files, info, reduceMotion
     }
     body.geometry.setAttribute('fur', body.geometry.attributes.color);
     body.geometry.deleteAttribute('color');
-    const light = { value: 0.82 };
+    const light = { value: I.style === 'toon' ? 0.8 : 0.82 };
     const shells = [];
-    for (let i = 0; i <= SHELLS; i++) {
+    if (I.style === 'toon') {
+      body.material = toonMaterial(I, kind, light, false);
+      const ink = new THREE.SkinnedMesh(body.geometry, toonMaterial(I, kind, light, true));
+      ink.position.copy(body.position); ink.quaternion.copy(body.quaternion); ink.scale.copy(body.scale);
+      body.parent.add(ink); ink.bind(body.skeleton, body.bindMatrix); ink.frustumCulled = false;
+      // Preserve the original coat and outline independently of the natural-coat LOD.
+      const layers = small ? 3 : 5;
+      for (let i = 1; i <= layers; i++) {
+        const mesh = new THREE.SkinnedMesh(body.geometry, toonMaterial(I, kind, light, false, i / layers, 0.0042, small ? 420 : 520));
+        mesh.position.copy(body.position); mesh.quaternion.copy(body.quaternion); mesh.scale.copy(body.scale);
+        body.parent.add(mesh); mesh.bind(body.skeleton, body.bindMatrix); mesh.frustumCulled = false;
+      }
+    }
+    for (let i = 0; i <= (I.style === 'toon' ? -1 : SHELLS); i++) {
       const mesh = i === 0 ? body : new THREE.SkinnedMesh(body.geometry, null);
       mesh.material = furMaterial(I.fur, i / SHELLS, { scale: Math.min(I.fur.scale || 600, small ? 480 : 660), light, day: daylight });
       if (i > 0) {
@@ -232,7 +323,7 @@ export async function makePets({ scene, camera, small, files, info, reduceMotion
     const bones = {}; gltf.scene.traverse((o) => { if (o.isBone) bones[o.name] = o; });
     const contacts = ['paw.FL', 'paw.FR', 'paw.HL', 'paw.HR'].map((name) => THREE.PropertyBinding.sanitizeNodeName(name)).filter((name) => bones[name]).map((name) => {
       const mesh = new THREE.Mesh(shadow.geometry, shadow.material.clone());
-      mesh.scale.setScalar(kind === 'cat' ? 0.085 : 0.13);
+      mesh.scale.setScalar(I.style === 'toon' ? (kind === 'cat' ? 0.06 : 0.075) : (kind === 'cat' ? 0.085 : 0.13));
       mesh.renderOrder = 2; root.add(mesh);
       return { bone: bones[name], mesh };
     });
@@ -408,7 +499,9 @@ export async function makePets({ scene, camera, small, files, info, reduceMotion
       }
       p.root.rotation.y = p.heading;
       // a little dimmer in the kitchen and the foyer than by the fire
-      const want = (pos.x > 14.6 ? 0.86 : pos.x < 3.7 ? 0.9 : 1.0) * (0.82 + daylight.value * 0.22);
+      const want = p.I.style === 'toon'
+        ? (pos.x > 14.6 ? 0.8 : pos.x < 3.7 ? 0.9 : 1.0) * 0.8
+        : (pos.x > 14.6 ? 0.86 : pos.x < 3.7 ? 0.9 : 1.0) * (0.82 + daylight.value * 0.22);
       p.light.value += (want - p.light.value) * Math.min(1, dt * 2);
       for (const d of p.details) d.material.color.copy(d.colour).multiplyScalar(p.light.value);
       // The coarse coat is enough at dollhouse scale; show all strands only at room distance.

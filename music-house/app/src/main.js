@@ -418,7 +418,7 @@ loadEl.classList.add('done');
 setTimeout(() => loadEl.remove(), 900);
 // the pets come in once the house is up; the house does not wait for them
 let pets = null;
-const petAsset = (path) => `${asset(path)}?v=20261211-pets2`;
+const petAsset = (path) => `${asset(path)}?v=20261211-pets3`;
 fetch(petAsset('pets/pets.json')).then((r) => r.json()).then((info) => {
   const files = Object.fromEntries(['golden', 'collie', 'cat'].map((k) => [k, petAsset(info.files?.[k] || `pets/${k}.glb`)]));
   return makePets({ scene, camera, small, files, info, reduceMotion, soundUrl: (f) => petAsset(`pets/${f}`) });
