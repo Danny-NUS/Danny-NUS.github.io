@@ -3,12 +3,13 @@ page needs to grow its own shells (each skin vertex carries its coat colour, and
 body thinned for the browser, the eyes given a painted iris, and three clips each: walk, idle and call.
 usage: python3 pets_web.py -- <outdir>   (writes golden.glb, collie.glb, cat.glb and pets.json)"""
 import sys, os, json, math
-sys.path.insert(0, '/home/claude/house')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector, Matrix
 
-OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/home/claude/house/web/build/pets'
+OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else str(Path(__file__).resolve().parents[2] / 'house' / 'pets')
 os.makedirs(OUT, exist_ok=True)
 LMAX = 0.12                                   # fur length stored in alpha as a share of this
 FPS = 24

@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "processing": "Mono conversion, one fixed gain per animal, 5 ms entrance fade, 40 ms exit fade; original pitch and timing retained. MP3 160 kbps, 44.1 kHz.",
+  "sources": {
+    "golden": {
+      "title": "Animal - Dog, Retriever (Teen)",
+      "creator": "colinpoh",
+      "source_url": "https://freesound.org/people/colinpoh/sounds/146343/",
+      "download_url": "https://cdn.freesound.org/previews/146/146343_2090377-hq.mp3",
+      "filename": "146343-retriever-original.mp3",
+      "sha256": "e979135a013d00064bd1308942e4ad13c496a4a27ea228b2a85e714de0891557",
+      "gain_db": -5.8141,
+      "takes": [
+        { "output": "golden_1.mp3", "start": 2.2, "end": 2.6, "peak_at": 0.168 },
+        { "output": "golden_2.mp3", "start": 1.67, "end": 2.11, "peak_at": 0.186 }
+      ]
+    },
+    "collie": {
+      "title": "Dog Barks.wav",
+      "creator": "UnderlinedDesigns",
+      "source_url": "https://freesound.org/people/UnderlinedDesigns/sounds/191687/",
+      "download_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/master/audio/4-191687-A-0.wav",
+      "filename": "4-191687-A-0.wav",
+      "sha256": "65bcaf4cce64177bb0dcc139c63dc9bee48d86c559b3019248d7c79db6a8b2ef",
+      "gain_db": -5.6828,
+      "takes": [
+        { "output": "collie_1.mp3", "start": 1.7, "end": 2.25, "peak_at": 0.164 },
+        { "output": "collie_2.mp3", "start": 2.8, "end": 3.34, "peak_at": 0.145 }
+      ]
+    },
+    "cat": {
+      "title": "Cat meowing x5",
+      "creator": "peridactyloptrix",
+      "source_url": "https://freesound.org/people/peridactyloptrix/sounds/214759/",
+      "download_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/master/audio/5-214759-B-5.wav",
+      "filename": "5-214759-B-5.wav",
+      "sha256": "973117fec97302bc329ba2c1211635f6c979cf6e7234e0e62d1a9552e6e92369",
+      "gain_db": -3.4645,
+      "takes": [
+        { "output": "cat_1.mp3", "start": 0.06, "end": 1.18, "peak_at": 0.231 },
+        { "output": "cat_2.mp3", "start": 2.35, "end": 3.4, "peak_at": 0.266 }
+      ]
+    }
+  }
+}

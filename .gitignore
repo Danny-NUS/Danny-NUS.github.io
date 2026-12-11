@@ -1,2 +1,4 @@
 .DS_Store
 studio/node_modules/
+music-house/app/node_modules
+__pycache__/

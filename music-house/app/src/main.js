@@ -418,10 +418,11 @@ loadEl.classList.add('done');
 setTimeout(() => loadEl.remove(), 900);
 // the pets come in once the house is up; the house does not wait for them
 let pets = null;
-fetch(asset('pets/pets.json')).then((r) => r.json()).then((info) => {
-  const files = Object.fromEntries(['golden', 'collie', 'cat'].map((k) => [k, asset(info.files?.[k] || `pets/${k}.glb`)]));
-  return makePets({ scene, camera, small, files, info, reduceMotion, soundUrl: (f) => asset(`pets/${f}`) });
-}).then((p) => { pets = p; window.__pets = p; dirty = true; }).catch((e) => console.warn('pets', e));
+const petAsset = (path) => `${asset(path)}?v=20261211-pets2`;
+fetch(petAsset('pets/pets.json')).then((r) => r.json()).then((info) => {
+  const files = Object.fromEntries(['golden', 'collie', 'cat'].map((k) => [k, petAsset(info.files?.[k] || `pets/${k}.glb`)]));
+  return makePets({ scene, camera, small, files, info, reduceMotion, soundUrl: (f) => petAsset(`pets/${f}`) });
+}).then((p) => { pets = p; pets.setDay(document.body.dataset.theme === 'day'); dirty = true; }).catch((e) => console.warn('pets', e));
 
 // ------------------------------------------------------------------ views, places and moving between them
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -1375,6 +1376,7 @@ function applyDay(on) {
     }
   });
   city.setDay(t);
+  pets?.setDay(on);
   haze.color.copy(on ? new THREE.Color().setRGB(0.62, 0.62, 0.6) : HAZE_NIGHT);
   document.body.dataset.theme = on ? 'day' : 'night';
   dayBtn.setAttribute('aria-pressed', String(on)); dayBtn.setAttribute('aria-label', on ? 'Night' : 'Daytime'); dayBtn.dataset.tip = on ? 'Night' : 'Daytime';

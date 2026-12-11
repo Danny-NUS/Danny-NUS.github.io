@@ -126,7 +126,7 @@ function crackleBuffer() {
   }
   return crackle;
 }
-export function bus({ vinyl = false, level = 1 } = {}) {
+export function bus({ vinyl = false, level = 1, reverbLevel = 1 } = {}) {
   if (!audio()) return null;
   const gain = ctx.createGain();
   gain.gain.value = level;
@@ -146,7 +146,8 @@ export function bus({ vinyl = false, level = 1 } = {}) {
     lfo.connect(wow); lfo.start();
   }
   gain.connect(master);
-  gain.connect(reverb);
+  const send = ctx.createGain(); send.gain.value = reverbLevel;
+  gain.connect(send).connect(reverb);
   return {
     node: input,
     vinyl,
@@ -159,7 +160,7 @@ export function bus({ vinyl = false, level = 1 } = {}) {
       gain.gain.cancelScheduledValues(t);
       gain.gain.setValueAtTime(gain.gain.value, t);
       gain.gain.linearRampToValueAtTime(0, t + 0.15);
-      setTimeout(() => { if (noise) noise.stop(); if (lfo) lfo.stop(); gain.disconnect(); }, 400);
+      setTimeout(() => { if (noise) noise.stop(); if (lfo) lfo.stop(); gain.disconnect(); send.disconnect(); }, 400);
     },
   };
 }
