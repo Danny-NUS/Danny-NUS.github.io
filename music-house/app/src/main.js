@@ -16,6 +16,7 @@ import { parseMidi, performance as perform, recording } from './midi.js';
 import { createMusic, remembersOff } from './bgm.js';
 import { makeCity } from './city.js';
 import { makePets } from './pets.js';
+import { authorLine, authorLegend } from './publication-authors.js';
 
 const asset = (p) => new URL(p, import.meta.url).href;
 const $ = (s, el = document) => el.querySelector(s);
@@ -189,7 +190,7 @@ async function fetchWithProgress(urls) {
     return new Blob(parts);
   }));
 }
-const defs = await (await fetch(asset('scene.json'))).json();
+const defs = await (await fetch(asset('scene.json?v=20261211-authors1'))).json();
 const lmFiles = defs.lightmaps ? (small && defs.lightmapsSmall ? defs.lightmapsSmall : defs.lightmaps) : { A: defs.lightmap };
 const zones = Object.keys(lmFiles);
 let glbBlob, lmBlobs;
@@ -900,14 +901,15 @@ const roleText = { first: 'First author', cofirst: 'Co-first author', correspond
 const linkPills = (l, demoFirst = false) => (demoFirst ? ['demo', 'paper', 'code', 'data'] : ['paper', 'demo', 'code', 'data']).filter((k) => l[k])
   .map((k) => `<a class="pill${demoFirst && k === 'demo' ? ' strong' : ''}" href="${esc(l[k])}">${k === 'demo' && demoFirst ? 'Listen to the demo' : k[0].toUpperCase() + k.slice(1)}</a>`).join('');
 function paperRows(list, { play = false, demoFirst = false } = {}) {
-  return `<ol class="recs">${list.map((p) => {
+  return `${authorLegend(list)}<ol class="recs">${list.map((p) => {
     const i = order.findIndex((q) => q.id === p.id);
     const cats = p.cats.map((c) => `<span class="cat" data-cat="${c}">${CATS[c]}</span>`).join('');
     return `<li class="rec" data-id="${esc(p.id)}">
       ${play ? `<button type="button" class="rec-play" data-play="${i}" aria-label="Put ${esc(p.short || p.title)} on the turntable"><span aria-hidden="true"></span></button>` : ''}
       <div class="rec-body"><p class="rec-title">${esc(p.short || p.title)}${p.isNew ? ' <span class="new">New</span>' : ''}</p>
-      <p class="rec-meta">${esc(p.where)} · ${roleText[p.role] || ''}</p>
       ${p.short ? `<p class="rec-full">${esc(p.title)}</p>` : ''}
+      ${authorLine(p)}
+      <p class="rec-meta">${esc(p.where)} · ${roleText[p.role] || ''}</p>
       ${p.blurb || p.summary ? `<p class="rec-blurb">${esc(p.blurb || p.summary.split(/(?<=\.)\s/)[0])}</p>` : ''}
       <p class="rec-cats">${cats}</p><p class="rec-links">${linkPills(p.links, demoFirst)}</p></div></li>`;
   }).join('')}</ol>`;

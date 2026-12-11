@@ -169,7 +169,7 @@
   {
     "id": "ted-tts",
     "title": "TED-TTS: Training-Free Intra-Utterance Emotion and Duration Control for Text-to-Speech Synthesis",
-    "authors": "Qifan Liang, Yuansen Liu, Ruixin Wei, Nan Lu, <b>Junchuan Zhao†</b>, Ye Wang",
+    "authors": "Qifan Liang*, Yuansen Liu*, Ruixin Wei*, Nan Lu, <b>Junchuan Zhao</b>†, Ye Wang",
     "conference": "ACL Main, 2026.",
     "venue": "ACL",
     "year": "2026",
@@ -206,7 +206,7 @@
   {
     "id": "inconvad",
     "title": "InconVAD: A Two-Stage Dual-Tower Framework for Multimodal Emotion Inconsistency Detection",
-    "authors": "Zongyi Li, <b>Junchuan Zhao</b>, Francis Bu Sung Lee, Andrew Zi Han Yee",
+    "authors": "Zongyi Li, <b>Junchuan Zhao</b>†, Francis Bu Sung Lee, Andrew Zi Han Yee",
     "conference": "ICASSP, 2026.",
     "venue": "ICASSP",
     "year": "2026",
@@ -275,7 +275,7 @@
   {
     "id": "spsinger",
     "title": "SPSinger: Multi-Singer Singing Voice Synthesis with Short Reference Prompt",
-    "authors": "<b>Junchuan Zhao</b>, Low Qi Hong Chetwin, Ye Wang",
+    "authors": "<b>Junchuan Zhao</b>*, Chetwin Low*, Ye Wang",
     "conference": "ICASSP, 2025.",
     "venue": "ICASSP",
     "year": "2025",
