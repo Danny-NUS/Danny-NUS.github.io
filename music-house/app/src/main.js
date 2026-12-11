@@ -579,10 +579,10 @@ function placeCallouts() {
   for (const c of callouts) { proj.copy(c.at).project(camera); c.px = ((proj.x + 1) / 2) * w; c.py = ((1 - proj.y) / 2) * h; }
   // the upstairs rooms are named along the head of the picture, the downstairs ones along its foot
   const top = callouts.filter((c) => c.up), bot = callouts.filter((c) => !c.up);
-  const idBox = $('.id').getBoundingClientRect(), ctl = $('.views').getBoundingClientRect();
+  const idBox = $('.id').getBoundingClientRect(), ctl = $('#dock').getBoundingClientRect();
   const sy = (x, y, z) => { proj.set(x, y, z).project(camera); return ((1 - proj.y) / 2) * h; };
   const roofY = Math.min(sy(11, 7.4, 0), sy(11, 7.4, -12)), floorY = Math.max(sy(11, -0.35, 0), sy(2, -0.35, 0), sy(21, -0.35, 0));
-  const rowTop = Math.max(ctl.bottom + 50, Math.min(roofY - 22, 200)), rowBot = Math.min(h - 64, Math.max(floorY + 30, h * 0.72));
+  const rowTop = Math.max(ctl.bottom + 56, Math.min(roofY - 22, 200)), rowBot = Math.min(h - 64, Math.max(floorY + 30, h * 0.72));
   const spread = (row, lo, hi) => {
     row.sort((a, b) => a.px - b.px);
     const gap = 26; let x = -Infinity;
@@ -1016,6 +1016,14 @@ function startMusicOnce() {
   if (!remembersOff()) music.play({ fadeSecs: 4 });
 }
 addEventListener('keydown', () => { A.audio(); startMusicOnce(); }, { once: true });
+// browsers let a page make sound only after the visitor's first touch or click; the first one anywhere (except on
+// the music button, which decides for itself) brings the music in, softly, over four seconds
+const firstTouch = (e) => {
+  if (e.target.closest?.('#pill')) return;
+  removeEventListener('pointerup', firstTouch, true); removeEventListener('touchend', firstTouch, true);
+  A.audio(); startMusicOnce();
+};
+addEventListener('pointerup', firstTouch, true); addEventListener('touchend', firstTouch, true);
 
 const scores = new Map();
 function loadScore(file) {
@@ -1206,23 +1214,40 @@ function syncPlayButtons() {
     b.textContent = on ? 'Stop' : ({ papers: 'Play my papers', harp: 'Play Clair de lune', manilove: 'Play The Man I Love' })[p];
   });
 }
+// the piece's name shows under the controls when it begins, and again while you rest on the music button
+let titleTimer = 0, lastTitle = '';
+function showTitle(ms = 5000) {
+  if (!pillTitle.textContent) return;
+  pillTitle.classList.add('on'); clearTimeout(titleTimer);
+  if (ms) titleTimer = setTimeout(() => { if (!pill.matches(':hover')) pillTitle.classList.remove('on'); }, ms);
+}
 function syncPill() {
   pill.hidden = false;
   const st = music.state;
-  let title, act;
+  let title, by = '', act;
   if (now.kind) { title = now.title || 'Playing'; act = 'stop'; }
-  else if (st === 'playing' || st === 'starting') { title = music.track.title; act = 'pause'; }
-  else if (st === 'paused' || st === 'quiet') { title = music.track.title; act = 'play'; }
-  else { title = 'Play music'; act = 'play'; }
-  pillTitle.textContent = title; pill.dataset.act = act;
-  pill.setAttribute('aria-label', act === 'stop' ? `Stop ${title}` : act === 'pause' ? `Pause the music: ${title}` : `Play the music${st === 'idle' ? '' : `: ${title}`}`);
+  else if (st === 'playing' || st === 'starting') { title = music.track.title; by = 'Background music'; act = 'pause'; }
+  else if (st === 'paused' || st === 'quiet') { title = music.track.title; by = 'Paused'; act = 'play'; }
+  else { title = ''; act = 'play'; }
+  pillTitle.innerHTML = title ? `${esc(title)}${by ? `<small>${by}</small>` : ''}` : '';
+  pill.dataset.act = act;
+  pill.dataset.tip = act === 'stop' ? 'Stop' : act === 'pause' ? 'Pause music' : 'Play music';
+  pill.setAttribute('aria-label', act === 'stop' ? `Stop ${title}` : act === 'pause' ? `Pause the music: ${title}` : `Play the music${title ? `: ${title}` : ''}`);
+  if (title && title !== lastTitle && act !== 'play') showTitle(now.kind ? 0 : 5000);
+  if (!title || act === 'play') { if (!pill.matches(':hover')) pillTitle.classList.remove('on'); }
+  lastTitle = act === 'play' ? '' : title;
 }
 pill.addEventListener('click', () => {
   A.audio(); musicStarted = true;
   if (now.kind) { stopPlaying(); return; }
   music.toggle(); syncPill();
 });
-setInterval(() => { if (music.state === 'playing') pillBar.style.width = `${(music.progress * 100).toFixed(1)}%`; }, 500);
+pill.addEventListener('pointerenter', () => showTitle(0));
+pill.addEventListener('pointerleave', () => { if (!now.kind) { clearTimeout(titleTimer); titleTimer = setTimeout(() => pillTitle.classList.remove('on'), 600); } });
+setInterval(() => {
+  const p = now.kind ? 0 : (music.state === 'playing' ? music.progress : null);
+  if (p !== null) pillBar.setAttribute('stroke-dashoffset', (100 - p * 100).toFixed(1));
+}, 500);
 syncPill();
 
 // ------------------------------------------------------------------ the ways in: 3D or face on, the full page to read
@@ -1352,14 +1377,21 @@ function applyDay(on) {
   city.setDay(t);
   haze.color.copy(on ? new THREE.Color().setRGB(0.62, 0.62, 0.6) : HAZE_NIGHT);
   document.body.dataset.theme = on ? 'day' : 'night';
-  dayBtn.setAttribute('aria-pressed', String(on)); dayBtn.setAttribute('aria-label', on ? 'Night' : 'Daytime');
+  dayBtn.setAttribute('aria-pressed', String(on)); dayBtn.setAttribute('aria-label', on ? 'Night' : 'Daytime'); dayBtn.dataset.tip = on ? 'Night' : 'Daytime';
   dirty = true;
+}
+const veil = $('#veil');
+function veiled(fn) {
+  if (reduceMotion || !gltf) { fn(); return; }
+  veil.style.setProperty('--veil', getComputedStyle(document.body).getPropertyValue('--bg'));
+  veil.classList.add('on');
+  setTimeout(() => { fn(); setTimeout(() => veil.classList.remove('on'), 160); }, 430);
 }
 function setDay(on) {
   day = on; try { localStorage.setItem('mh-day', on ? '1' : '0'); } catch (e) { /* no storage */ }
-  if (!on) { applyDay(false); return; }
+  if (!on) { veiled(() => applyDay(false)); return; }
   dayBtn.classList.add('wait');
-  loadDay().then(() => { if (day) applyDay(true); }).catch((e) => { console.warn('day', e); day = false; toast('Daytime is not ready yet'); }).finally(() => dayBtn.classList.remove('wait'));
+  loadDay().then(() => { if (day) veiled(() => applyDay(true)); }).catch((e) => { console.warn('day', e); day = false; toast('Daytime is not ready yet'); }).finally(() => dayBtn.classList.remove('wait'));
 }
 dayBtn.addEventListener('click', () => setDay(!day));
 try { if (localStorage.getItem('mh-day') === '1') setDay(true); } catch (e) { /* no storage */ }
