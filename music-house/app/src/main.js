@@ -189,7 +189,7 @@ async function fetchWithProgress(urls) {
     return new Blob(parts);
   }));
 }
-const defs = await (await fetch(asset('scene.json?v=20261217-iclr'))).json();
+const defs = await (await fetch(asset('scene.json?v=20261217-iclr2'))).json();
 const lmFiles = defs.lightmaps ? (small && defs.lightmapsSmall ? defs.lightmapsSmall : defs.lightmaps) : { A: defs.lightmap };
 const zones = Object.keys(lmFiles);
 let glbBlob, lmBlobs;
