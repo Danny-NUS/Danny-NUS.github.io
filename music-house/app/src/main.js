@@ -25,7 +25,6 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const today = new Date();
 const festive = (today.getMonth() === 11) || (today.getMonth() === 0 && today.getDate() <= 6);
 const TEXT_VERSION = '#read" onclick="var r=document.getElementById(\'read\');r.hidden=false;r.classList.add(\'on\')';
-const CV_URL = 'https://danny-nus.github.io/assets/files/CV-junchuan.pdf';
 
 // ------------------------------------------------------------------ the house's map: rooms, and the places in them
 const ROOMS = [
@@ -190,7 +189,7 @@ async function fetchWithProgress(urls) {
     return new Blob(parts);
   }));
 }
-const defs = await (await fetch(asset('scene.json?v=20261211-authors1'))).json();
+const defs = await (await fetch(asset('scene.json?v=20261217-iclr'))).json();
 const lmFiles = defs.lightmaps ? (small && defs.lightmapsSmall ? defs.lightmapsSmall : defs.lightmaps) : { A: defs.lightmap };
 const zones = Object.keys(lmFiles);
 let glbBlob, lmBlobs;
@@ -894,6 +893,7 @@ requestAnimationFrame(frame);
 
 // ------------------------------------------------------------------ cards
 const C = defs.content;
+const CV_URL = C.mastLinks.find((l) => l.label === 'CV').href;
 const papers = C.papers;
 const order = [...papers].reverse();                 // the crate holds the newest record at the front
 const years = [...new Set(papers.map((p) => p.year))].sort();
@@ -917,7 +917,7 @@ function paperRows(list, { play = false, demoFirst = false } = {}) {
 const otherPlaces = (ids) => `<p class="also">Also in the house: ${ids.map((id) => `<button type="button" class="link" data-open="${id}">${esc(PLACE[id].name)}</button>`).join(', ')}</p>`;
 const CARDS = {
   hello: () => `<p class="lead">${esc(C.lead)}</p>
-    <p class="row">${C.mastLinks.map((l) => `<a class="pill" href="${esc(l.label === 'CV' ? CV_URL : l.href)}">${esc(l.label)}</a>`).join('')}</p>
+    <p class="row">${C.mastLinks.map((l) => `<a class="pill" href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</p>
     <p>Each room holds one part of this homepage: the papers are records in the great room, the demos play in the control room and the booth, and more about me waits upstairs in the library.</p>
     <p class="row"><button type="button" class="pill strong" data-open="papers">Start with the papers</button><a class="pill" href="#read">Read the full page</a></p>`,
   news: () => `<ol class="news">${C.news.map((n) => `<li><time datetime="${esc(n.iso)}">${esc(n.date)}</time><div>${n.html}</div></li>`).join('')}</ol>`,
