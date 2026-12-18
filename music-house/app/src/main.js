@@ -189,7 +189,7 @@ async function fetchWithProgress(urls) {
     return new Blob(parts);
   }));
 }
-const defs = await (await fetch(asset('scene.json?v=20261217-iclr2'))).json();
+const defs = await (await fetch(asset('scene.json?v=20261218-news'))).json();
 const lmFiles = defs.lightmaps ? (small && defs.lightmapsSmall ? defs.lightmapsSmall : defs.lightmaps) : { A: defs.lightmap };
 const zones = Object.keys(lmFiles);
 let glbBlob, lmBlobs;
@@ -920,7 +920,7 @@ const CARDS = {
     <p class="row">${C.mastLinks.map((l) => `<a class="pill" href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</p>
     <p>Each room holds one part of this homepage: the papers are records in the great room, the demos play in the control room and the booth, and more about me waits upstairs in the library.</p>
     <p class="row"><button type="button" class="pill strong" data-open="papers">Start with the papers</button><a class="pill" href="#read">Read the full page</a></p>`,
-  news: () => `<ol class="news">${C.news.map((n) => `<li><time datetime="${esc(n.iso)}">${esc(n.date)}</time><div>${n.html}</div></li>`).join('')}</ol>`,
+  news: (archive = false) => `<ol class="news"${archive ? ' tabindex="0" aria-label="News archive"' : ''}>${C.news.map((n) => `<li><time datetime="${esc(n.iso)}">${esc(n.date)}</time><div>${n.html}</div></li>`).join('')}</ol>`,
   contact: () => `<p>${esc(C.contact.lead)}</p><p class="big">${esc(C.contact.mail.replace('mailto:', ''))}</p>
     <p class="row"><a class="pill" href="${esc(C.contact.mail)}">Email</a>${C.contact.links.map((l) => `<a class="pill" href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</p>
     <p class="row"><button type="button" class="pill" data-copy="${esc(C.contact.wechat)}">Copy WeChat ID</button><span class="muted">${esc(C.contact.wechat)}</span></p>`,
@@ -1278,7 +1278,7 @@ function renderRead() {
       <p class="read-lead">${esc(C.lead)}</p>
       <div class="read-links">${C.mastLinks.map((l) => `<a class="pill" href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</div>
       ${sec('about', 'About', CARDS.about())}
-      ${sec('news', 'News', CARDS.news())}
+      ${sec('news', 'News', CARDS.news(true))}
       ${sec('papers', 'Publications', paperRows(order))}
       ${sec('music', 'Music', CARDS.stage())}
       ${sec('teaching', 'Teaching', CARDS.teaching())}
@@ -1288,10 +1288,41 @@ function renderRead() {
     </div>`;
   readEl.querySelectorAll('.also').forEach((e) => e.remove());   // pointers to rooms belong to the house, not the page
 }
+function setupNewsScroll(list) {
+  const nav = document.createElement('div');
+  nav.className = 'news-nav';
+  for (const [label, direction] of [['Newer news', -1], ['Older news', 1]]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', label);
+    button.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${direction < 0 ? 'M3 10l5-5 5 5' : 'M3 6l5 5 5-5'}"/></svg>`;
+    button.addEventListener('click', () => {
+      // Align the next page with a story, even when a long title wraps on a phone.
+      const target = list.scrollTop + direction * list.clientHeight;
+      const rows = [...list.children];
+      const next = direction > 0
+        ? rows.findLast((row) => row.offsetTop <= target + 1 && row.offsetTop > list.scrollTop + 1)
+        : rows.find((row) => row.offsetTop >= target - 1 && row.offsetTop < list.scrollTop - 1);
+      list.scrollTo({ top: next?.offsetTop ?? target, behavior: reduceMotion ? 'auto' : 'smooth' });
+    });
+    nav.append(button);
+  }
+  list.before(nav);
+  const update = () => {
+    nav.firstElementChild.disabled = list.scrollTop <= 1;
+    nav.lastElementChild.disabled = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+  };
+  list.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(update).observe(list);
+  update();
+}
 function openRead(on) {
   if (on) {
     if (!readEl.firstChild) renderRead();
     readEl.hidden = false; requestAnimationFrame(() => readEl.classList.add('on'));
+    const news = $('#read-news .news', readEl);
+    if (!$('#read-news .news-nav', readEl)) setupNewsScroll(news);
+    news.scrollTop = 0;
     readEl.scrollTop = 0; readEl.querySelector('[data-close]')?.focus({ preventScroll: true });
   } else {
     readEl.classList.remove('on'); setTimeout(() => { if (!readEl.classList.contains('on')) readEl.hidden = true; }, 450);
