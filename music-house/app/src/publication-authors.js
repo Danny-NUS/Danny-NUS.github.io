@@ -1,4 +1,4 @@
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const authorNames = (paper) => (paper.authors || '').replace(/<\/?b>/g, '').split(',').map((name) => name.trim()).filter(Boolean);
 const marker = (symbol, label) => `<sup class="author-mark" aria-label="${label}" title="${label}">${symbol}</sup>`;
 

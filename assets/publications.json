@@ -42,7 +42,7 @@
     "submitted": "2026-10-08",
     "category": "speech",
     "new": true,
-    "selected": 3,
+    "selected": 6,
     "image": "assets/img/thumbs/edict.webp",
     "summary": "EDICT combines reference-based timbre editing with segment-specific expressive instructions, using an edited acoustic reference and KV-cache reconstruction to maintain voice consistency and acoustic continuity.",
     "links": {
@@ -76,7 +76,6 @@
     "venue": "AAAI",
     "year": "2027",
     "category": "speech",
-    "selected": 1,
     "image": "assets/img/thumbs/anyband.webp",
     "blurb": "Restores the missing high band of speech from any input bandwidth with a single model, by treating extension as in-context spectral infilling.",
     "summary": "A unified frequency-aware framework for speech bandwidth extension across multiple input cutoffs, formulated as in-context spectral infilling.",
@@ -125,7 +124,6 @@
     "venue": "arXiv",
     "year": "2026",
     "category": "human",
-    "selected": 4,
     "image": "assets/img/thumbs/personagest.webp",
     "blurb": "Generates co-speech gestures in a person's own style from a short motion prompt, using a hierarchical RVQ motion representation.",
     "links": {
@@ -177,7 +175,7 @@
       "speech",
       "affective"
     ],
-    "selected": 2,
+    "selected": 5,
     "image": "assets/img/thumbs/ted-tts.webp",
     "blurb": "Training-free control of emotion and duration that can change partway through a single utterance.",
     "links": {
@@ -228,7 +226,7 @@
       "speech",
       "music"
     ],
-    "selected": 5,
+    "selected": 3,
     "image": "assets/img/thumbs/comelsinger.webp",
     "blurb": "Zero-shot singing voice synthesis on discrete tokens, with structured melody control and contrastive learning that keeps melody apart from timbre.",
     "links": {
@@ -245,7 +243,6 @@
     "venue": "ICLR",
     "year": "2026",
     "category": "music",
-    "selected": 6,
     "image": "assets/img/thumbs/jointpianist.webp",
     "links": {
       "pdf": "https://openreview.net/pdf?id=173Pq3F31r",
@@ -263,7 +260,7 @@
     "venue": "Interspeech",
     "year": "2025",
     "category": "speech",
-    "selected": 7,
+    "selected": 4,
     "image": "assets/img/thumbs/pace.webp",
     "links": {
       "pdf": "https://www.isca-archive.org/interspeech_2025/zhao25d_interspeech.pdf"
@@ -285,7 +282,8 @@
       "pdf": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10888907",
       "page": "https://danny-nus.github.io/SPSinger/"
     },
-    "bibtex": "@inproceedings{zhao2025spsinger,\n  title         = {{SPSinger}: Multi-Singer Singing Voice Synthesis with Short Reference Prompt},\n  author        = {Zhao, Junchuan and Low, Chetwin and Wang, Ye},\n  booktitle     = {ICASSP 2025 - 2025 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},\n  year          = {2025},\n  pages         = {1--5},\n  doi           = {10.1109/icassp49660.2025.10888907},\n  url           = {https://doi.org/10.1109/icassp49660.2025.10888907}\n}"
+    "bibtex": "@inproceedings{zhao2025spsinger,\n  title         = {{SPSinger}: Multi-Singer Singing Voice Synthesis with Short Reference Prompt},\n  author        = {Zhao, Junchuan and Low, Chetwin and Wang, Ye},\n  booktitle     = {ICASSP 2025 - 2025 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},\n  year          = {2025},\n  pages         = {1--5},\n  doi           = {10.1109/icassp49660.2025.10888907},\n  url           = {https://doi.org/10.1109/icassp49660.2025.10888907}\n}",
+    "selected": 2
   },
   {
     "id": "sintechsvs",
@@ -295,7 +293,7 @@
     "venue": "TASLP",
     "year": "2024",
     "category": "speech",
-    "selected": 8,
+    "selected": 1,
     "image": "assets/img/thumbs/sintechsvs.webp",
     "blurb": "A singing voice synthesis system whose singing techniques can be set by hand or recommended from the music score.",
     "links": {

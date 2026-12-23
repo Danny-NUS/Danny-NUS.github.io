@@ -17,6 +17,7 @@ import { createMusic, remembersOff } from './bgm.js';
 import { makeCity } from './city.js';
 import { makePets } from './pets.js';
 import { authorLine, authorLegend } from './publication-authors.js';
+import { roleText, linkPills, newsList, publications } from './publications.js';
 
 const asset = (p) => new URL(p, import.meta.url).href;
 const $ = (s, el = document) => el.querySelector(s);
@@ -189,7 +190,7 @@ async function fetchWithProgress(urls) {
     return new Blob(parts);
   }));
 }
-const defs = await (await fetch(asset('scene.json?v=20261218-news'))).json();
+const defs = await (await fetch(asset('scene.json?v=curated-1'))).json();
 const lmFiles = defs.lightmaps ? (small && defs.lightmapsSmall ? defs.lightmapsSmall : defs.lightmaps) : { A: defs.lightmap };
 const zones = Object.keys(lmFiles);
 let glbBlob, lmBlobs;
@@ -897,15 +898,10 @@ const CV_URL = C.mastLinks.find((l) => l.label === 'CV').href;
 const papers = C.papers;
 const order = [...papers].reverse();                 // the crate holds the newest record at the front
 const years = [...new Set(papers.map((p) => p.year))].sort();
-const roleText = { first: 'First author', cofirst: 'Co-first author', corresponding: 'Corresponding author', coauthor: 'Co-author' };
-const linkPills = (l, demoFirst = false) => (demoFirst ? ['demo', 'paper', 'code', 'data'] : ['paper', 'demo', 'code', 'data']).filter((k) => l[k])
-  .map((k) => `<a class="pill${demoFirst && k === 'demo' ? ' strong' : ''}" href="${esc(l[k])}">${k === 'demo' && demoFirst ? 'Listen to the demo' : k[0].toUpperCase() + k.slice(1)}</a>`).join('');
-function paperRows(list, { play = false, demoFirst = false } = {}) {
+function paperRows(list, { demoFirst = false } = {}) {
   return `${authorLegend(list)}<ol class="recs">${list.map((p) => {
-    const i = order.findIndex((q) => q.id === p.id);
     const cats = p.cats.map((c) => `<span class="cat" data-cat="${c}">${CATS[c]}</span>`).join('');
     return `<li class="rec" data-id="${esc(p.id)}">
-      ${play ? `<button type="button" class="rec-play" data-play="${i}" aria-label="Put ${esc(p.short || p.title)} on the turntable"><span aria-hidden="true"></span></button>` : ''}
       <div class="rec-body"><p class="rec-title">${esc(p.short || p.title)}${p.isNew ? ' <span class="new">New</span>' : ''}</p>
       ${p.short ? `<p class="rec-full">${esc(p.title)}</p>` : ''}
       ${authorLine(p)}
@@ -920,13 +916,13 @@ const CARDS = {
     <p class="row">${C.mastLinks.map((l) => `<a class="pill" href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</p>
     <p>Each room holds one part of this homepage: the papers are records in the great room, the demos play in the control room and the booth, and more about me waits upstairs in the library.</p>
     <p class="row"><button type="button" class="pill strong" data-open="papers">Start with the papers</button><a class="pill" href="#read">Read the full page</a></p>`,
-  news: (archive = false) => `<ol class="news"${archive ? ' tabindex="0" aria-label="News archive"' : ''}>${C.news.map((n) => `<li><time datetime="${esc(n.iso)}">${esc(n.date)}</time><div>${n.html}</div></li>`).join('')}</ol>`,
+  news: () => newsList(C.news),
   contact: () => `<p>${esc(C.contact.lead)}</p><p class="big">${esc(C.contact.mail.replace('mailto:', ''))}</p>
     <p class="row"><a class="pill" href="${esc(C.contact.mail)}">Email</a>${C.contact.links.map((l) => `<a class="pill" href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</p>
     <p class="row"><button type="button" class="pill" data-copy="${esc(C.contact.wechat)}">Copy WeChat ID</button><span class="muted">${esc(C.contact.wechat)}</span></p>`,
-  papers: () => `<p>Every paper is a record in the crate. Put one on the turntable and it plays its own piece: ragtime${festive ? ', with a carol on every third record at Christmas' : ''}.</p>
+  papers: () => `<p class="pub-intro">Tap a record to hear its music.</p>
     <div class="chips" role="group" aria-label="Show papers by area"><button type="button" class="chip" data-cat="all" aria-pressed="true">All</button>${Object.entries(CATS).map(([k, v]) => `<button type="button" class="chip" data-cat="${k}" aria-pressed="false">${v}</button>`).join('')}</div>
-    ${paperRows(order, { play: true })}<p class="credit">Scores typeset by the Mutopia Project; piano sound from the Salamander Grand Piano by Alexander Holm (CC BY 3.0).</p>`,
+    ${publications(order, true)}<p class="credit">Scores typeset by the Mutopia Project; piano sound from the Salamander Grand Piano by Alexander Holm (CC BY 3.0).</p>`,
   piano: () => `<p>George Gershwin's 1924 song, as the pianist Adam Carroll recorded it for an Ampico player-piano roll in the late 1920s. The roll's holes were scanned note for note, so the touch, pedalling and rubato are all his. Watch the keys.</p>
     <p class="row"><button type="button" class="pill play" data-piece="manilove" aria-pressed="false">Play The Man I Love</button>${festive ? '' : '<button type="button" class="pill play" data-piece="papers" aria-pressed="false">Play my papers</button>'}</p>
     ${festive ? '' : '<p class="muted">Play my papers: each paper plays one note, oldest first.</p>'}
@@ -1004,6 +1000,12 @@ cardBody.addEventListener('click', (e) => {
   if (chip) {
     cardBody.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
     cardBody.querySelectorAll('.rec').forEach((li) => { const p = papers.find((x) => x.id === li.dataset.id); li.hidden = chip.dataset.cat !== 'all' && !p.cats.includes(chip.dataset.cat); });
+    const more = cardBody.querySelector('.pub-more');
+    if (more) {
+      // Area filters show every match, including papers outside the selection.
+      more.open = chip.dataset.cat !== 'all';
+      more.classList.toggle('filtered', more.open);
+    }
     return;
   }
   const rec = e.target.closest('[data-play]'); if (rec) { playRecord(Number(rec.dataset.play)); return; }
@@ -1278,8 +1280,8 @@ function renderRead() {
       <p class="read-lead">${esc(C.lead)}</p>
       <div class="read-links">${C.mastLinks.map((l) => `<a class="pill" href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</div>
       ${sec('about', 'About', CARDS.about())}
-      ${sec('news', 'News', CARDS.news(true))}
-      ${sec('papers', 'Publications', paperRows(order))}
+      ${sec('news', 'News', newsList(C.news, true))}
+      ${sec('papers', 'Publications', publications(order))}
       ${sec('music', 'Music', CARDS.stage())}
       ${sec('teaching', 'Teaching', CARDS.teaching())}
       ${sec('service', 'Service', CARDS.service())}
@@ -1331,7 +1333,7 @@ function openRead(on) {
 readEl.addEventListener('click', (e) => {
   if (e.target.closest('[data-close]')) { setHash(''); openRead(false); return; }
   const a = e.target.closest('a[href^="#"]');
-  if (a) { const id = a.getAttribute('href').slice(1); const t = readEl.querySelector(`.rec[data-id="${CSS.escape(id)}"]`); if (t) { e.preventDefault(); t.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }); } }
+  if (a) { const id = a.getAttribute('href').slice(1); const t = readEl.querySelector(`.rec[data-id="${CSS.escape(id)}"]`); if (t) { e.preventDefault(); revealPaper(t); } }
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !readEl.hidden) { setHash(''); openRead(false); } });
 
@@ -1443,14 +1445,19 @@ function fromHash() {
   else if (PLACE[id]) openPlace(id, { fromHash: true });
   else if (papers.some((p) => p.id === id)) showPaper(id);
 }
+function revealPaper(li) {
+  const more = li.closest('.pub-more');
+  if (more) more.open = true;
+  li.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+  li.classList.remove('hl'); void li.offsetWidth; li.classList.add('hl');
+}
 // a paper named in the news: open the crate and bring that record forward
 function showPaper(id) {
   if (card.dataset.id !== 'papers' || card.hidden) openPlace('papers');
   setTimeout(() => {
     const li = cardBody.querySelector(`.rec[data-id="${CSS.escape(id)}"]`); if (!li) return;
     cardBody.querySelector('.chip[data-cat=all]')?.click();
-    li.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
-    li.classList.remove('hl'); void li.offsetWidth; li.classList.add('hl');
+    revealPaper(li);
   }, card.classList.contains('open') ? 60 : 520);
 }
 addEventListener('hashchange', fromHash);
