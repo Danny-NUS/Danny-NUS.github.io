@@ -15,10 +15,9 @@ export function publications(order, play = false) {
     const title = p.short && !p.title.startsWith(p.short + ':') ? p.short + ' · ' + p.title : p.title;
     return `<li class="rec" data-id="${esc(p.id)}">
       ${play ? `<button type="button" class="rec-play" data-play="${i}" aria-label="Put ${esc(p.short || p.title)} on the turntable"><span aria-hidden="true"></span></button>` : ''}<div class="rec-body">
-        <p class="rec-title">${esc(title)}</p>
+        <p class="rec-title">${p.links.paper ? `<a href="${esc(p.links.paper)}">${esc(title)}</a>` : esc(title)}</p>
         ${authorLine(p)}
-        <div class="pub-footer"><p class="rec-meta">${esc(p.where)} · ${roleText[p.role] || ''}</p>
-          <p class="rec-links">${linkPills(p.links)}</p></div>
+        <p class="rec-meta">${esc(p.where)} · ${roleText[p.role] || ''}</p>
       </div>
     </li>`;
   }).join('\n')}</ol>`;
